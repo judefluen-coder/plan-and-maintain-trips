@@ -10,27 +10,16 @@ import sys
 import math
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
+
+if __package__:
+    from .booking_rules import INVENTORY_STATUSES, booking_for, has_source
+else:
+    from booking_rules import INVENTORY_STATUSES, booking_for, has_source
 
 
-BOOKING_STATUSES = {
-    "bookable",
-    "not_released",
-    "date_not_in_system",
-    "sold_out",
-    "walk_in",
-    "same_day",
-    "booked",
-    "needs_recheck",
-    "unknown",
-}
-VOLATILE_STATUSES = {
-    "bookable",
-    "not_released",
-    "date_not_in_system",
-    "sold_out",
-    "needs_recheck",
-}
+VOLATILE_STATUSES = INVENTORY_STATUSES | {"needs_recheck"}
+BOOKING_STATUSES = VOLATILE_STATUSES | {"walk_in", "booked", "unknown"}
 RIGIDITY_VALUES = {"hard", "soft", "optional"}
 PLACEHOLDER_PATTERN = re.compile(r"(?:\bTBD\b|\bTODO\b|待定|待补|_{4,})", re.I)
 
@@ -45,6 +34,13 @@ class Findings:
 
     def warn(self, message: str) -> None:
         self.warnings.append(message)
+
+
+def validate_buffer(record: dict, path: str, findings: Findings) -> None:
+    if "arrival_buffer_minutes" in record:
+        value = record["arrival_buffer_minutes"]
+        if type(value) is not int or not 0 <= value <= 1440:
+            findings.error(f"{path}.arrival_buffer_minutes must be an integer between 0 and 1440")
 
 
 def parse_date(value: Any, path: str, findings: Findings) -> date | None:
@@ -74,6 +70,25 @@ def parse_clock(value: Any, path: str, findings: Findings) -> int | None:
         findings.error(f"{path} must use HH:MM")
         return None
     return int(value[:2]) * 60 + int(value[3:])
+
+
+class BookingWindow(NamedTuple):
+    """Dates are inclusive. A timed slot belongs to its own day, not every day of a pass."""
+
+    first: date | None
+    last: date | None
+    intended_date: date | None
+    slot: int | None
+
+    def check(self, day: date, start: int | None, end: int | None, path: str, findings: Findings) -> None:
+        if self.first and self.last and not self.first <= day <= self.last:
+            expected = self.first if self.first == self.last else f"{self.first}–{self.last}"
+            findings.error(f"{path}：已订票日期为 {expected}，不能安排在 {day}")
+        elif self.slot is not None and self.intended_date in (None, day):
+            # Earlier arrival is fine when the visit still covers the actual entry time.
+            if (start is not None and start > self.slot) or (end is not None and end <= self.slot):
+                clock = f"{self.slot // 60:02d}:{self.slot % 60:02d}"
+                findings.error(f"{path}：行程时段与已订票的 {clock} 入场时间冲突")
 
 
 def require_list(data: dict[str, Any], key: str, findings: Findings) -> list[Any]:
@@ -147,6 +162,7 @@ def validate(data: Any) -> tuple[Findings, dict[str, int]]:
     anchor_ids = require_unique_ids(anchors, "anchors", findings)
     booking_ids = require_unique_ids(bookings, "bookings", findings)
     anchors_by_id = {a["id"]: a for a in anchors if isinstance(a, dict) and isinstance(a.get("id"), str)}
+    bookings_by_id = {b["id"]: b for b in bookings if isinstance(b, dict) and isinstance(b.get("id"), str)}
 
     segment_ranges: list[tuple[date, date, str]] = []
     for index, segment in enumerate(segments):
@@ -178,35 +194,52 @@ def validate(data: Any) -> tuple[Findings, dict[str, int]]:
         elif current[0] > previous[1]:
             findings.warn(f"gap between segments {previous[2]} and {current[2]}")
 
+    windows: dict[str, BookingWindow] = {}
     for index, booking in enumerate(bookings):
         if not isinstance(booking, dict):
             continue
+        validate_buffer(booking, f"bookings[{index}]", findings)
         status = booking.get("status")
-        if status not in BOOKING_STATUSES:
+        if not isinstance(status, str) or status not in BOOKING_STATUSES:
             findings.error(
                 f"bookings[{index}].status must be one of {sorted(BOOKING_STATUSES)}"
             )
+            continue
         if status == "unknown":
             findings.warn(f"bookings[{index}] still has temporary status 'unknown'")
         if status in VOLATILE_STATUSES:
-            if not isinstance(booking.get("source_url"), str) or not booking["source_url"].startswith(
-                ("https://", "http://")
-            ):
+            if not has_source(booking):
                 findings.warn(f"bookings[{index}] needs an official source_url")
             checked_at = booking.get("checked_at")
             if checked_at is None:
                 findings.warn(f"bookings[{index}] needs checked_at evidence")
             else:
                 parse_datetime(checked_at, f"bookings[{index}].checked_at", findings)
-        intended_date = booking.get("intended_date")
-        if intended_date is not None:
-            parsed = parse_date(intended_date, f"bookings[{index}].intended_date", findings)
-            if parsed and start and end and not (start <= parsed <= end):
-                findings.error(f"bookings[{index}].intended_date lies outside the trip")
+        path = f"bookings[{index}]"
+        intended = None
+        if booking.get("intended_date") is not None:
+            intended = parse_date(booking["intended_date"], f"{path}.intended_date", findings)
+            if intended and start and end and not (start <= intended <= end):
+                findings.error(f"{path}.intended_date lies outside the trip")
+        if status == "booked" and isinstance(booking.get("id"), str):
+            first = last = intended
+            if booking.get("valid_from") is not None or booking.get("valid_until") is not None:
+                if booking.get("valid_from") is not None:
+                    first = parse_date(booking["valid_from"], f"{path}.valid_from", findings)
+                last = parse_date(booking.get("valid_until"), f"{path}.valid_until", findings)
+                if not first or not last or first > last:
+                    findings.error(f"{path}：多日票需提供有效的起止日期（valid_from 或 intended_date 至 valid_until）")
+                elif intended and not first <= intended <= last:
+                    findings.error(f"{path}.intended_date lies outside the ticket's validity")
+            slot = None
+            if booking.get("intended_time") is not None:
+                slot = parse_clock(booking["intended_time"], f"{path}.intended_time", findings)
+            windows[booking["id"]] = BookingWindow(first, last, intended, slot)
 
     for index, anchor in enumerate(anchors):
         if not isinstance(anchor, dict):
             continue
+        validate_buffer(anchor, f"anchors[{index}]", findings)
         rigidity = anchor.get("rigidity")
         if rigidity not in RIGIDITY_VALUES:
             findings.error(f"anchors[{index}].rigidity must be hard, soft, or optional")
@@ -214,8 +247,11 @@ def validate(data: Any) -> tuple[Findings, dict[str, int]]:
         if parsed and start and end and not (start <= parsed <= end):
             findings.error(f"anchors[{index}].date lies outside the trip")
         booking_id = anchor.get("booking_id")
-        if booking_id is not None and booking_id not in booking_ids:
+        if booking_id is not None and (not isinstance(booking_id, str) or booking_id not in booking_ids):
             findings.error(f"anchors[{index}].booking_id references missing booking {booking_id!r}")
+        elif parsed and booking_id in windows:
+            clock = parse_clock(anchor["time"], f"anchors[{index}].time", findings) if anchor.get("time") else None
+            windows[booking_id].check(parsed, clock, None, f"anchors[{index}] · {booking_id}", findings)
 
     day_dates: dict[date, int] = {}
     for index, day_item in enumerate(days):
@@ -235,8 +271,10 @@ def validate(data: Any) -> tuple[Findings, dict[str, int]]:
             findings.error(f"days[{index}].anchor_ids must be a list")
         else:
             for anchor_id in anchor_refs:
-                if anchor_id not in anchor_ids:
+                if not isinstance(anchor_id, str) or anchor_id not in anchor_ids:
                     findings.error(f"days[{index}] references missing anchor {anchor_id!r}")
+                elif anchors_by_id[anchor_id].get("date") != day_item.get("date"):
+                    findings.error(f"days[{index}] references an anchor on another date: {anchor_id}")
         items = day_item.get("items", [])
         if not isinstance(items, list):
             findings.error(f"days[{index}].items must be a list")
@@ -249,12 +287,14 @@ def validate(data: Any) -> tuple[Findings, dict[str, int]]:
             if not isinstance(item, dict) or not isinstance(item.get("name"), str) or not item["name"].strip():
                 findings.error(f"{path} must be text or an object with a name")
                 continue
+            validate_buffer(item, path, findings)
             item_id = item.get("id")
             if item_id is not None:
                 if not isinstance(item_id, str) or not item_id.strip() or item_id in item_ids:
                     findings.error(f"{path}.id must be a unique non-empty string within the day")
                 else:
                     item_ids.add(item_id)
+            item_start = item_end = None
             if "start" in item or "end" in item:
                 item_start = parse_clock(item.get("start"), f"{path}.start", findings)
                 item_end = parse_clock(item.get("end"), f"{path}.end", findings)
@@ -267,16 +307,29 @@ def validate(data: Any) -> tuple[Findings, dict[str, int]]:
                     value = item[key]
                     if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or not low <= value <= high:
                         findings.error(f"{path}.{key} is not a valid WGS84 coordinate")
-            if item.get("anchor_id") is not None and item["anchor_id"] not in anchor_ids:
+            anchor_id, booking_id = item.get("anchor_id"), item.get("booking_id")
+            if anchor_id is not None and (not isinstance(anchor_id, str) or anchor_id not in anchor_ids):
                 findings.error(f"{path}.anchor_id references a missing anchor")
-            elif item.get("anchor_id") is not None:
-                anchor = anchors_by_id[item["anchor_id"]]
-                if anchor.get("date") != day_item.get("date"):
-                    findings.error(f"{path}.anchor_id points to an anchor on another date")
-                if anchor.get("rigidity") == "hard" and anchor.get("time") and item.get("start") != anchor["time"]:
-                    findings.error(f"{path}.start differs from its hard anchor time")
-            if item.get("booking_id") is not None and item["booking_id"] not in booking_ids:
+                continue
+            if booking_id is not None and (not isinstance(booking_id, str) or booking_id not in booking_ids):
                 findings.error(f"{path}.booking_id references a missing booking")
+                continue
+            anchor = anchors_by_id.get(anchor_id, {})
+            if anchor and anchor.get("date") != day_item.get("date"):
+                findings.error(f"{path}.anchor_id points to an anchor on another date")
+            if booking_id and anchor.get("booking_id") and booking_id != anchor["booking_id"]:
+                findings.error(f"{path}.booking_id conflicts with the linked anchor's booking")
+                continue
+            booking = booking_for(item, anchors_by_id, bookings_by_id)
+            window = windows.get(booking.get("id"))
+            if window:
+                window.check(parsed, item_start, item_end, f"{path} · {item['name']}", findings)
+            if anchor.get("rigidity") == "hard" and anchor.get("time") and item.get("start") != anchor["time"]:
+                arrival = (window and window.slot is not None and window.intended_date in (None, parsed)
+                           and anchor["time"] == booking.get("intended_time")
+                           and item_start is not None and item_end is not None and item_start <= window.slot < item_end)
+                if not arrival:
+                    findings.error(f"{path}.start differs from its hard anchor time")
 
     restaurants = data.get("restaurants", [])
     if not isinstance(restaurants, list):
@@ -298,6 +351,12 @@ def validate(data: Any) -> tuple[Findings, dict[str, int]]:
 
     scan_placeholders(data, "$", findings)
     return findings, counts
+
+
+def validate_for_delivery(data: Any) -> None:
+    findings, _ = validate(data)
+    if findings.errors:
+        raise ValueError("行程尚不能导出：" + "；".join(findings.errors[:3]))
 
 
 def load_json(path: str) -> Any:

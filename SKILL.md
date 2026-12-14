@@ -1,13 +1,21 @@
 ---
 name: plan-and-maintain-trips
-description: Plan, research, revise, audit, and publish executable trips for any destination. Use when a traveler needs a single-city or multi-city itinerary, lodging or transport comparisons, protected bookings, route maps, day-of field cards, current booking checks, or a final travel guide.
+description: Plan and maintain trips in chat, or launch the private Codex travel workbench when asked to open 远行策划 / 旅行工作台. Use for executable itineraries, protected bookings, research, route maps, day cards, and travel guides.
 ---
 
 # 远行策划 · Plan and Maintain Trips
 
 Treat a trip as a maintained project, not a one-shot list of attractions. Keep one canonical state, preserve user decisions, verify volatile facts from current sources, and derive every itinerary, checklist, map, and published document from that state.
 
-This skill is agent-neutral. If the user wants the visual workbench, generate or update a local `trip.json` and direct them to import it at https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/. For a local agent that can edit the same file, `python3 bridge/server.py --provider manual --trip /absolute/path/to/trip.json` opens a workbench that refreshes after the agent saves; this mode never calls a model from the browser. Keep the file outside the skill and validate it after edits. An agent-specific automatic proposal bridge is optional; never imply that every agent can be driven directly from the browser. See `web/README.md` for the modes and boundaries.
+## Choose chat or the workbench
+
+Ordinary travel requests stay in the current chat: plan, revise and deliver here without launching a browser. The workbench is optional, not a prerequisite. In Codex, when the user asks to open 远行策划 / the travel workbench, **run** `python3 "<installed-skill>/scripts/open_studio.py" --project "<traveler-project-directory>"` using the actual absolute paths. This opens a private local page and leaves its service running. Do not send the user to Pages, give them terminal instructions, or require a prepared JSON file. If the browser did not open, give the private link only to the requesting local user; never publish it.
+
+For an existing trip use the directory containing its canonical `trip.json`. For a new trip choose a fresh descriptive directory outside the skill; do not reuse an unrelated plan. If the chat already contains useful decisions, use the launcher's `--brief-stdin` option to pass a short travel-only summary on stdin (include dates, constraints and open questions, never credentials or a chat dump). It is saved for the first workbench turn; it does not run a model or publish anything. Reopening the same directory restores its saved trip, messages and pending draft. From that point the traveler can converse, research, review whole-trip revisions, save and export locally without transferring prompts or files. They may also choose to keep working in chat.
+
+Other agents: offer the existing shared-file/JSON handoff and distinguish it from a self-contained Codex workbench. GitHub Pages is a demo/viewer, not a hosted planner. See `web/README.md`.
+
+For a local trial, start a fresh project and use “试改京都五日游” in the empty studio; never overwrite an existing trip with a demo. A traveler can edit stops, compare one day or preview a saved version under “历史版本”. Saving is separate from previewing. Restoring a plan cannot restore or cancel a real booking. Keep the project’s private `.trip-studio/` directory out of published artifacts.
 
 ## Start the project
 

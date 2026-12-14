@@ -2,7 +2,15 @@
 
 This project uses `vMAJOR.MINOR.PATCH` tags. While the major version is `0`, minor releases may adjust the trip schema or output conventions; patch releases fix behavior without intentionally changing them.
 
-## Unreleased
+## v1.0.0 — 2026-12-14
+
+- Open a private studio from chat or the launcher. Start from a brief, an undated outline, an imported itinerary, or the bundled Kyoto project.
+- Compare the original day and a proposed route on synchronized maps and timelines. Review changes before saving; restore archived plans through the same review step.
+- Drag eligible stops between days, or use keyboard-accessible controls to move, replace and remove them. Preserve linked reservations and flag conflicting times.
+- Add opt-in local map and photo lookups, and ship Kyoto with six offline map sheets and twelve credited photos.
+- Test the complete studio flow in Chromium and verify the install ZIP in an isolated directory. The public Pages workbench remains a demonstration and viewer, not a hosted model.
+
+## v0.3.0 — 2026-11-18
 
 - Add a GitHub Pages trip workbench with a five-day Paris historical replay, linked overview/day maps, a visual execution board, and a browser-only Day 2 proposal demo.
 - Add an opt-in loopback bridge for a user's own `trip.json` and signed-in Codex CLI; validate protected anchors, preview changes, and create a backup before confirmed writes.

@@ -64,6 +64,18 @@ class BridgeTests(unittest.TestCase):
         day["items"][0]["rigidity"] = "optional"
         self.assertTrue(any("硬预约" in error for error in bridge.check_proposed_day(self.data, day["date"], day)))
 
+    def test_indirect_booked_event_cannot_be_removed_even_if_optional(self) -> None:
+        self.data["bookings"][0]["status"] = "booked"
+        self.data["anchors"][0]["rigidity"] = "soft"
+        event = self.data["days"][1]["items"][0]
+        event["rigidity"] = "optional"
+        event.pop("booking_id")
+        event.pop("id")
+        day = copy.deepcopy(self.data["days"][1])
+        day["items"].pop(0)
+        errors = bridge.check_proposed_day(self.data, day["date"], day)
+        self.assertTrue(any("硬预约" in error for error in errors))
+
     def test_proposal_requires_confirmation_and_creates_backup(self) -> None:
         before = self.data["days"][1]
         after = copy.deepcopy(before)

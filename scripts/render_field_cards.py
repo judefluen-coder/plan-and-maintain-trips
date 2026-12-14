@@ -10,6 +10,13 @@ import sys
 import unicodedata
 from pathlib import Path
 
+if __package__:
+    from .booking_rules import booking_for, delivery_status, is_fixed, ticket_time_on
+    from .validate_trip import validate_for_delivery
+else:
+    from booking_rules import booking_for, delivery_status, is_fixed, ticket_time_on
+    from validate_trip import validate_for_delivery
+
 
 COLORS = ("#a63f3d", "#14735d", "#965900", "#245f91", "#694888", "#116d73")
 INK = "#183149"
@@ -56,15 +63,34 @@ def day_items(day: dict) -> list[dict]:
     return [item if isinstance(item, dict) else {"name": str(item)} for item in day.get("items", [])]
 
 
-def hard_anchor(data: dict, day: dict) -> tuple[dict, dict] | None:
+def protected_stops(data: dict, day: dict) -> list[tuple[str, str, str]]:
+    """Show every protected stop, including dated tickets not yet attached to an activity."""
     anchors = {anchor.get("id"): anchor for anchor in data.get("anchors", []) if isinstance(anchor, dict)}
     bookings = {booking.get("id"): booking for booking in data.get("bookings", []) if isinstance(booking, dict)}
-    for item in day_items(day):
-        anchor = anchors.get(item.get("anchor_id"), {})
-        if item.get("rigidity") == "hard" or anchor.get("rigidity") == "hard":
-            booking = bookings.get(item.get("booking_id") or anchor.get("booking_id"), {})
-            return item, booking
-    return None
+    protected = []
+    items = day_items(day)
+    linked_anchors = {item.get("anchor_id") for item in items}
+    linked = {item.get("booking_id") for item in items if item.get("booking_id")}
+    for anchor_id, anchor in anchors.items():
+        if (anchor.get("date") == day["date"] and anchor_id not in linked_anchors
+                and anchor.get("booking_id") not in linked):
+            items.append({"anchor_id": anchor_id, "name": anchor.get("name") or anchor_id})
+    for item in items:
+        if not is_fixed(item, anchors, bookings):
+            continue
+        booking = booking_for(item, anchors, bookings)
+        status = delivery_status(booking) if booking else "not confirmed"
+        ticket_time = ticket_time_on(booking, day["date"])
+        start = item.get("start") or anchors.get(item.get("anchor_id"), {}).get("time")
+        name = item["name"]
+        if start and ticket_time and ticket_time != start:
+            name += f" (reservation {ticket_time})"
+        protected.append((start or ticket_time or "Time TBC", name, status))
+        linked.add(booking.get("id"))
+    for booking_id, booking in bookings.items():
+        if booking_id not in linked and booking.get("status") == "booked" and booking.get("intended_date") == day["date"]:
+            protected.append((booking.get("intended_time") or "Time TBC", booking.get("item") or booking_id, "booked"))
+    return sorted(protected, key=lambda stop: stop[0])
 
 
 def render_card(data: dict, day: dict, index: int) -> str:
@@ -87,19 +113,19 @@ def render_card(data: dict, day: dict, index: int) -> str:
     svg.append(f'<line x1="48" y1="{header_bottom}" x2="1032" y2="{header_bottom}" stroke="{RULE}" stroke-width="2"/>')
     y = header_bottom + 28
 
-    anchor = hard_anchor(data, day)
-    anchor_text = f"{anchor[0].get('start', 'Time TBC')}  {anchor[0]['name']}" if anchor else "No fixed booking recorded for this day"
-    anchor_lines = wrap(anchor_text, 43)
-    anchor_height = 162 + (len(anchor_lines) - 1) * 43
-    svg.append(f'<rect x="48" y="{y}" width="984" height="{anchor_height}" rx="16" fill="#ffffff" stroke="{RULE}" stroke-width="2"/>')
-    svg.append(f'<rect x="48" y="{y}" width="9" height="{anchor_height}" rx="4" fill="{accent}"/>')
-    svg.append(label(78, y + 40, "DO NOT MISS" if anchor else "NO FIXED ANCHOR", size=22, fill=accent, weight=700))
-    for line_number, line in enumerate(anchor_lines):
-        svg.append(label(78, y + 86 + line_number * 43, line, size=33, weight=700))
-    if anchor:
-        status = anchor[1].get("status", "not confirmed")
-        svg.append(label(78, y + anchor_height - 27, f"Reservation: {status}; verify entry evidence and arrival buffer", size=21, fill=MUTED))
-    y += anchor_height + 57
+    protected = protected_stops(data, day)
+    for time, name, status in protected or [("", "No fixed booking recorded for this day", "")]:
+        anchor_lines = wrap(f"{time}  {name}", 43)
+        anchor_height = 162 + (len(anchor_lines) - 1) * 43
+        svg.append(f'<rect x="48" y="{y}" width="984" height="{anchor_height}" rx="16" fill="#ffffff" stroke="{RULE}" stroke-width="2"/>')
+        svg.append(f'<rect x="48" y="{y}" width="9" height="{anchor_height}" rx="4" fill="{accent}"/>')
+        svg.append(label(78, y + 40, "DO NOT MISS" if protected else "NO FIXED ANCHOR", size=22, fill=accent, weight=700))
+        for line_number, line in enumerate(anchor_lines):
+            svg.append(label(78, y + 86 + line_number * 43, line, size=33, weight=700))
+        if status:
+            svg.append(label(78, y + anchor_height - 27, f"Reservation: {status}; verify entry evidence and arrival buffer", size=21, fill=MUTED))
+        y += anchor_height + 12
+    y += 45
 
     svg.append(label(62, y, "FOLLOW IN ORDER", size=24, fill=MUTED, weight=700))
     y += 22
@@ -144,20 +170,20 @@ def render_card(data: dict, day: dict, index: int) -> str:
     svg.append(label(62, y + 48, "BEFORE LEAVING", size=23, fill=MUTED, weight=700))
     svg.append(label(62, y + 92, "Weather · transit · booking evidence · first navigation", size=25))
     svg.append(label(62, y + 133, "Hotel address / ticket QR: add only confirmed details", size=23, fill=MUTED))
-    svg.append(label(62, y + 190, "FICTIONAL DEMO · schematic links are not live travel advice", size=20, fill=MUTED))
+    footer = "FICTIONAL DEMO · schematic links are not live travel advice" if data["trip"].get("demo") else "行程执行卡 · 出发前请复核时间、入口与预约凭证"
+    svg.append(label(62, y + 190, footer, size=20, fill=MUTED))
     height = y + 235
     svg.append("</svg>")
     return "\n".join(svg).replace("__HEIGHT__", str(height)) + "\n"
 
 
 def render_markdown(data: dict) -> str:
-    lines = ["# Day-of field cards", "", "Fictional demo. Verify live transport, venue rules, and booking evidence before real travel.", ""]
+    notice = "Fictional demo. Verify live transport, venue rules, and booking evidence before real travel." if data["trip"].get("demo") else "出发前请复核交通、场馆规则与预约凭证。"
+    lines = ["# Day-of field cards", "", notice, ""]
     for index, day in enumerate(data["days"], start=1):
         lines += [f"## Day {index} · {day['date']} · {day.get('title') or day.get('base') or 'Trip day'}", "", f"Outcome: {day.get('outcome') or day.get('primary_outcome') or 'To confirm'}", ""]
-        anchor = hard_anchor(data, day)
-        if anchor:
-            item, booking = anchor
-            lines += [f"Protect: {item.get('start', 'time to confirm')} {item['name']} (reservation: {booking.get('status', 'not confirmed')}; arrival buffer to verify).", ""]
+        for time, name, status in protected_stops(data, day):
+            lines += [f"Protect: {time} {name} (reservation: {status}; arrival buffer to verify).", ""]
         for item in day_items(day):
             time = f"{item['start']}–{item['end']} " if item.get("start") and item.get("end") else ""
             navigation = f" [Map](https://www.google.com/maps/search/?api=1&query={item['lat']},{item['lon']})" if "lat" in item and "lon" in item else ""
@@ -173,6 +199,8 @@ def main() -> int:
     args = parser.parse_args()
     try:
         data = json.loads(args.trip_json.read_text(encoding="utf-8"))
+        if any(isinstance(b, dict) and b.get("status") == "booked" for b in data.get("bookings", [])):
+            validate_for_delivery(data)
         days = data.get("days", [])
         if not days or any(not isinstance(day, dict) or not day.get("date") for day in days):
             raise ValueError("days must contain dated day objects")

@@ -1,0 +1,110 @@
+/* Shared atlas surfaces. Keep day colours reserved for route navigation. */
+:root {
+  --ink:#0a193a; --deep:#091d48; --forest:#0647db; --muted:#52617c;
+  --paper:#fff; --white:#fff; --back:#f6f8fc; --line:#dce3ee;
+  --coral:#bc482b; --serif:"Songti SC","STSong","Noto Serif CJK SC",serif;
+  --soft:#e9f1ff; --shadow:0 8px 24px #2037650b;
+}
+body {color:var(--ink);background:var(--back);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.top,.topbar {background:white;border-bottom:1px solid var(--line);height:auto;min-height:58px}
+.brand {font:900 22px/1.3 var(--serif);color:var(--ink)}
+.brand .brand-mark,.top .brand span {width:33px;height:33px;border-radius:50%;background:var(--coral) url("cut/asterisk.svg") center/66% no-repeat;color:transparent}
+.top .connection,.top .edition,.topbar .topnav,.mast #meta,.trip-meta {color:var(--muted)}
+.mast .kicker,.shell .eyebrow,.shell .section-kicker,#empty p.kicker,.chat .kicker,.panel-head .kicker {color:var(--forest)}
+#empty .intake-sheet>.kicker {color:var(--forest)!important}
+.mast h1,.masthead h1,#detail-title,#map-title,.intake-sheet h2,.blank-sheet h2 {font-family:var(--serif);font-weight:900;color:var(--ink)}
+.masthead h1,.mast h1 {font-size:clamp(26px,2.5vw,42px);letter-spacing:0}
+button.primary,.intake-actions .primary,.studio-dock .primary,.start-own-button,.apply-button,#day-cut {background:var(--forest);color:white;border-color:var(--forest)}
+button.primary:not(:disabled):hover,#cut-open:hover,#day-cut:hover {background:#0538ad;color:white}
+button:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid #ca5f11;outline-offset:2px}
+#empty {gap:clamp(14px,2.4vw,40px);grid-template-columns:1.05fr 1fr}
+#empty .blank-sheet {background:#ecf3ff;border:0;border-radius:14px;padding:clamp(20px,2.8vw,48px)}
+#empty .blank-atlas {margin:18px 0;padding:15px;min-height:220px;border:0;border-radius:12px;
+  background:radial-gradient(#c0d1ef 1px,transparent 1px) 0 0 / 19px 19px}
+.blank-atlas .sample-line {stroke:var(--forest)}
+.blank-atlas .sample-route [data-icon] svg {background:white;color:var(--forest);border:1px solid #cbdafa;box-shadow:0 4px 8px #0f388512}
+#empty .blank-legend {color:#40577e}
+.blank-legend span:first-child {font-weight:750}
+#empty .blank-sheet h2 {font-size:clamp(30px,3.25vw,58px);letter-spacing:0}
+.intake-links {display:flex;gap:14px;align-items:center;justify-content:space-between;margin-top:10px}
+.intake-links button.link-button {color:var(--forest);font-weight:600;width:auto;min-height:38px;border:0;padding:5px 0}
+#empty .intake-grid input:not([type=checkbox]) {border-color:#d3ddee;border-radius:8px;background:white;min-height:40px}
+#empty .intake-grid input:focus {outline-color:#709afd}
+#intake-form #preferences {margin-bottom:14px}
+#empty .intake-grid input[type=checkbox] {accent-color:var(--forest)}
+#map-section .canvas-ribbon,.shell .status-ribbon,.shell .day-facts {background:var(--soft);color:#263f70;border:1px solid #dbe7fb}
+#map-section .canvas-ribbon h2 {color:var(--ink)}
+#map-section .map-note,#planning-tools summary span {color:var(--muted)}
+#map-section .ribbon-symbol,.mast .stamp,.data-badge {background:var(--soft);color:#1647a9;border-color:#cfddfa}
+#planning-tools summary {min-height:45px}
+#planning-tools details[open] {border-color:#9cbcfb}
+#planning-tools details[open]>summary,.comparison[aria-pressed=true],#evidence-panel .evidence-item,#review-dialog .record-diff {background:#eff5ff;border-color:#c6d9ff}
+#day-cut {border-radius:7px;font-size:14px;font-weight:650;padding:9px 15px;border:0;display:block;width:calc(100% - 32px);margin:0 16px 12px}
+.studio-embed {background:transparent}
+.studio-embed button[draggable=true] {cursor:grab}
+.studio-embed button[draggable=true]:active {cursor:grabbing}
+.studio-embed .drop-stop {outline:3px solid var(--forest);outline-offset:1px;box-shadow:0 0 0 6px #0647db22}
+.edit-modes {display:grid;grid-template-columns:repeat(4,1fr);background:var(--soft);border-radius:10px;padding:4px;gap:2px}
+.edit-modes button {border:0;color:var(--muted);background:none;padding:8px 2px;font-size:14px}
+.edit-modes [aria-pressed=true] {background:white;box-shadow:0 1px 5px #16234318;color:var(--forest);font-weight:650}
+#edit-dialog fieldset {padding:0;margin:0;min-width:0;border:0}
+#edit-dialog select {display:block;width:100%;font-size:14px}
+#versions-dialog {width:min(94vw,520px);max-height:85dvh;overflow:auto}
+#versions-dialog p:not(.kicker) {color:var(--muted);font-size:14px}
+#version-list {display:grid;gap:8px}
+#version-list button {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;text-align:left;padding:12px}
+#version-list span {color:var(--forest);grid-column:2;grid-row:1/3;align-self:center}
+#version-list small {color:var(--muted)}
+#versions-dialog strong {overflow-wrap:anywhere}
+.intake-links,.mast-actions .tools {flex-wrap:wrap}
+.shell .atlas-column,.shell .detail-column,.shell .board-card,.shell .overview-day,.shell .day-tab {border-color:var(--line);border-radius:11px;background:white}
+.shell .day-tab.active,.shell .day-tab[aria-selected=true] {color:#fff;background:var(--forest);border-color:var(--forest)}
+.shell .day-tab.active :is(strong,small) {color:inherit}
+.shell .schematic-mode .studio-schematic {color:var(--ink);background:radial-gradient(#c9d5e7 1px,transparent 1px) 0 0/19px 19px #eff4fb}
+.shell .schematic-heading,.shell .schematic-note {color:var(--muted);background:#fff;border-color:#d6e1f3}
+.shell .overview-day:hover,.shell .stop-button.selected {background:#f0f5ff;border-color:#afc8fd}
+.shell .text-control,.shell .board-jump {color:#17449c}
+.cut-layer {position:absolute;inset:0}
+.atlas-base {position:absolute;inset:0;width:100%;height:100%;border-radius:8px}
+.atlas-credit {position:absolute;bottom:0;right:0;display:flex;gap:6px;font-size:10px;line-height:1.4;background:white;padding:3px}
+.atlas-credit a {text-decoration:underline}
+.trip-cut .cut-marker img.cut-art:not([src$=".png"]) {width:7.5cqw;height:7.5cqw;border:2px solid white;border-radius:50%;object-fit:cover}
+.trip-cut .cut-place-symbol:is(img) {object-fit:cover}
+.cut-place:has(.cut-photo-image) .cut-credit {background:#ffffffed}
+.cut-place-symbol svg {width:100%;height:100%}
+.trip-cut button.cut-map-switch {position:absolute;right:9px;top:7px;padding:6px 10px;background:white;color:#1246ab;border:1px solid #b6cbea;font-size:13px;z-index:3}
+.trip-cut .cut-place {position:relative;display:grid;grid-template-rows:auto 1fr auto;align-items:center;margin:0;overflow:hidden;
+  padding:1.3cqw;background:#edf3ff;color:var(--navy)}
+.cut-place-caption,.cut-place-info {display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.cut-place-caption {font-size:.95em;letter-spacing:.08em;border-bottom:1px solid #c7d6f4;padding-bottom:.7cqw}
+.cut-place-info {justify-content:flex-start;font-size:.91em}
+.cut-place-info b {font-size:1.9em}
+.cut-place-symbol {width:100%;height:100%;min-height:0;color:#144db5;background:transparent}
+.cut-place-symbol svg {max-width:7.8cqw;max-height:7.8cqw}
+.trip-cut button.cut-look,.cut-place .cut-credit {position:absolute;bottom:1.3cqw;right:1.2cqw;font-size:12px;color:#123f98;padding:.5em .7em;background:white;border:1px solid #cfddf5;border-radius:7px}
+.cut-place .cut-credit {left:8px;right:auto;bottom:6px;max-width:calc(100% - 16px);font-size:11px;overflow-wrap:anywhere}
+.cut-photo-image {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(max-width:1100px) {
+  .cut-place-info span {display:none}
+  .cut-place-info b {font-size:19px}
+  #empty .blank-atlas {padding:0}
+  .canvas-ribbon {flex-wrap:wrap}
+}
+@media(max-width:810px) {
+  #empty {grid-template-columns:1fr}
+  #empty .intake-sheet {grid-row:1}
+  #empty .blank-sheet {padding:18px}
+  .top .brand,.topbar .brand {font-size:18px}
+  .intake-links button.link-button {min-height:42px}
+}
+@media(max-width:670px) {
+  .cut-side .cut-place .cut-place-caption,.cut-place .cut-place-info {display:none}
+  .cut-side .cut-place {display:grid;align-items:start;padding:3px}
+  .cut-place-symbol svg {max-width:40px;max-height:40px}
+  .cut-place .cut-place-symbol {height:45px}
+  .trip-cut .cut-place button.cut-look,.cut-place .cut-credit {font-size:10px;left:1px;right:1px;bottom:1px;min-height:30px;padding:3px 4px;line-height:1.15}
+  .cut-place .cut-credit {max-height:33px;overflow:auto}
+  #map-section .canvas-ribbon {gap:6px}
+  .cut-layer~.cut-pin .cut-badge {max-width:27cqw}
+  .topbar .brand {font-size:17px}
+}

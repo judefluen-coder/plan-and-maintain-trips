@@ -11,8 +11,16 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
 from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+if __package__:
+    from .booking_rules import booking_for, delivery_status, is_fixed, ticket_time_on
+    from .validate_trip import validate_for_delivery
+else:
+    from booking_rules import booking_for, delivery_status, is_fixed, ticket_time_on
+    from validate_trip import validate_for_delivery
 
 
 COLORS = ("#be4b49", "#248569", "#d58a13", "#3971b8", "#7958a6", "#138f93")
@@ -21,6 +29,8 @@ KML_NS = "http://www.opengis.net/kml/2.2"
 
 def load(path: Path) -> tuple[dict, list[dict], ZoneInfo]:
     data = json.loads(path.read_text(encoding="utf-8"))
+    if any(isinstance(b, dict) and b.get("status") == "booked" for b in data.get("bookings", [])):
+        validate_for_delivery(data)
     trip = data.get("trip", {})
     try:
         zone = ZoneInfo(trip["timezone"])
@@ -73,6 +83,15 @@ def fold_ics(line: str) -> str:
     return "\r\n".join(parts)
 
 
+def event_uid(trip: dict, day: dict, item: dict, index: int) -> str:
+    """Keep legacy IDs when lossless; never flatten Unicode or collide with a fallback index."""
+    trip_id, item_id = trip.get("id"), item.get("id")
+    if all(isinstance(v, str) and re.fullmatch(r"[a-zA-Z0-9_-]+", v) for v in (trip_id, item_id)):
+        return f"{trip_id}-{day['date']}-{item_id}@plan-and-maintain-trips.local"
+    key = [trip_id or trip.get("title"), day["date"], item_id or index]
+    return str(uuid5(NAMESPACE_URL, "plan-and-maintain-trips:" + json.dumps(key, ensure_ascii=False)))
+
+
 def calendar(data: dict, days: list[dict], zone: ZoneInfo) -> str:
     trip = data["trip"]
     bookings = {b.get("id"): b for b in data.get("bookings", []) if isinstance(b, dict)}
@@ -85,21 +104,20 @@ def calendar(data: dict, days: list[dict], zone: ZoneInfo) -> str:
                 continue
             start = datetime.fromisoformat(f"{day['date']}T{item['start']}").replace(tzinfo=zone).astimezone(timezone.utc)
             end = datetime.fromisoformat(f"{day['date']}T{item['end']}").replace(tzinfo=zone).astimezone(timezone.utc)
-            anchor = anchors.get(item.get("anchor_id"), {})
-            booking = bookings.get(item.get("booking_id") or anchor.get("booking_id"), {})
-            item_id = re.sub(r"[^a-zA-Z0-9_-]", "-", str(item.get("id") or index))
-            trip_id = re.sub(r"[^a-zA-Z0-9_-]", "-", str(trip.get("id") or "trip"))
+            booking = booking_for(item, anchors, bookings)
             description = [f"Day: {day.get('title') or day.get('base', '')}"]
             if booking:
-                description.append(f"Booking status: {booking.get('status', 'unknown')}")
+                description.append(f"Booking status: {delivery_status(booking)}")
+                if ticket_time := ticket_time_on(booking, day["date"]):
+                    description.append(f"Reservation time: {ticket_time}")
                 if booking.get("source_url"):
                     description.append(f"Official link: {booking['source_url']}")
             if item.get("note"):
                 description.append(str(item["note"]))
-            lines += ["BEGIN:VEVENT", f"UID:{trip_id}-{day['date']}-{item_id}@plan-and-maintain-trips.local", f"DTSTAMP:{stamp}", f"DTSTART:{start.strftime('%Y%m%dT%H%M%SZ')}", f"DTEND:{end.strftime('%Y%m%dT%H%M%SZ')}", f"SUMMARY:{esc_ics(item['name'])}", f"DESCRIPTION:{esc_ics(chr(10).join(description))}"]
+            lines += ["BEGIN:VEVENT", f"UID:{event_uid(trip, day, item, index)}", f"DTSTAMP:{stamp}", f"DTSTART:{start.strftime('%Y%m%dT%H%M%SZ')}", f"DTEND:{end.strftime('%Y%m%dT%H%M%SZ')}", f"SUMMARY:{esc_ics(item['name'])}", f"DESCRIPTION:{esc_ics(chr(10).join(description))}"]
             if item.get("address"):
                 lines.append(f"LOCATION:{esc_ics(item['address'])}")
-            if anchor.get("rigidity") == "hard" or item.get("rigidity") == "hard":
+            if is_fixed(item, anchors, bookings):
                 lines += ["BEGIN:VALARM", "TRIGGER:-PT60M", "ACTION:DISPLAY", f"DESCRIPTION:{esc_ics(item['name'])}", "END:VALARM"]
             lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
@@ -135,7 +153,8 @@ def kml(data: dict, days: list[dict]) -> str:
 def page(data: dict, days: list[dict]) -> str:
     title = html.escape(str(data["trip"].get("title", "Trip")))
     demo_notice = '<p class="demo-notice">演示数据：地点、餐厅与票务并非可直接预订的真实攻略。</p>' if data["trip"].get("demo") else ""
-    payload = json.dumps({"days": days, "bookings": data.get("bookings", [])}, ensure_ascii=False).replace("<", "\\u003c").replace("&", "\\u0026")
+    bookings = [dict(b, status=delivery_status(b)) for b in data.get("bookings", []) if isinstance(b, dict)]
+    payload = json.dumps({"days": days, "bookings": bookings}, ensure_ascii=False).replace("<", "\\u003c").replace("&", "\\u0026")
     return f'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · 离线路线</title>
 <style>

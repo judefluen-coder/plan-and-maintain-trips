@@ -5,33 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="用地图、逐日时间轴和可复用的 Skill 管理你的旅程。">
   <title>远行策划 · 旅行工作台</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
-  <link href="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=journey-board-2">
-  <script defer src="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js" integrity="sha256-VYO6tYxE3T+h6noUzJ2iAtqHOsDUWrcu2xQoIIYW/XI=" crossorigin="anonymous"></script>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css?v=atlas-review-3">
+  <link rel="stylesheet" href="./cut.css">
+  <link rel="stylesheet" href="./journey.css">
+  <script defer src="./geo-sheet.js"></script>
   <script defer src="./poi-icons.js?v=paris-replay"></script>
-  <script defer src="./app.js?v=cross-agent-2"></script>
+  <script defer src="./cut.js"></script>
+  <script defer src="./app.js?v=trip-cut"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="../" aria-label="远行策划首页"><span class="brand-mark">✳</span><span>远行策划</span></a>
-    <nav class="topnav" aria-label="工作台导航"><a href="https://github.com/judefluen-coder/plan-and-maintain-trips/blob/main/examples/france-2026/guide.md" target="_blank" rel="noopener noreferrer">巴黎原攻略 ↗</a><span class="nav-divider"></span><a href="./map-lab.html">地图样式试验场 ↗</a><span class="nav-divider"></span><a href="https://github.com/judefluen-coder/plan-and-maintain-trips" target="_blank" rel="noopener noreferrer">项目说明 ↗</a><span class="nav-divider"></span><span class="topnav-label">TRIP WORKBENCH <b>01</b></span></nav>
+    <nav class="topnav" aria-label="工作台导航"><a id="switch-example" href="?example=kyoto">京都示例</a><span class="nav-divider"></span><a href="https://github.com/judefluen-coder/plan-and-maintain-trips/blob/main/examples/france-2026/guide.md" target="_blank" rel="noopener noreferrer">巴黎原攻略 ↗</a><span class="nav-divider"></span><a href="https://github.com/judefluen-coder/plan-and-maintain-trips" target="_blank" rel="noopener noreferrer">项目说明 ↗</a></nav>
+    <div class="source-controls"><button id="connect-button" class="connection-button" type="button"><i class="connection-dot"></i><span id="connection-label">连接本机</span><span aria-hidden="true">↗</span></button><button id="import-button" class="plain-button" type="button">导入行程</button><input id="trip-file" type="file" accept=".json,application/json" hidden></div>
   </header>
 
   <main class="shell">
     <section class="masthead" aria-labelledby="trip-title">
       <div class="masthead-main"><p class="eyebrow"><span></span> YOUR JOURNEY / 你的旅程</p><h1 id="trip-title">正在打开旅程…</h1><p id="trip-meta" class="trip-meta">地图、日程与预约，始终来自同一份行程状态。</p></div>
-      <div class="masthead-actions"><span id="data-badge" class="data-badge">示例旅程</span><button id="connect-button" class="connection-button" type="button"><i class="connection-dot"></i><span id="connection-label">连接本机</span><span aria-hidden="true">↗</span></button><button id="import-button" class="plain-button" type="button">导入行程</button><input id="trip-file" type="file" accept=".json,application/json" hidden></div>
+      <div class="masthead-actions"><span id="data-badge" class="data-badge">示例旅程</span><button id="cut-open" type="button" hidden>行程剪辑台</button><button id="try-demo" class="plain-button" type="button" hidden>试改巴黎 Day 2</button><button id="plan-own" type="button" class="start-own-button">开始我的旅行 →</button></div>
     </section>
 
     <section class="status-ribbon" aria-label="工作台状态"><div class="ribbon-icon">◎</div><p id="status-copy">正在载入示例；可导入行程，或连接本机共享文件工作台。</p><button id="status-action" type="button">了解使用方式 <span aria-hidden="true">→</span></button></section>
 
     <section id="workspace" class="workspace" aria-label="旅程工作区">
       <div class="atlas-column">
-        <div class="section-bar"><div><p class="section-kicker">THE ROUTE / 路线图</p><h2 id="map-title">全程概览</h2></div><div class="section-bar-actions"><button id="map-overview" type="button" class="text-control">⤢ 全程</button><a class="text-control" href="#journey-board">执行看板 ↘</a></div></div>
+        <div class="section-bar"><div><p class="section-kicker">THE ROUTE / 路线图</p><h2 id="map-title">全程概览</h2></div><div class="section-bar-actions"><button id="load-street-map" class="text-control" type="button" hidden>加载在线街道底图</button><button id="map-overview" type="button" class="text-control">⤢ 全程</button><a class="text-control" href="#journey-board">执行看板 ↘</a></div></div>
         <div class="day-navigation"><div id="day-tabs" class="day-tabs" role="tablist" aria-label="选择日期"></div></div>
+        <button type="button" id="day-cut" hidden>在剪辑台调整这一天 →</button>
         <div id="map-frame" class="map-frame"><div id="map" class="map" role="application" aria-label="交互式旅程地图"></div><div id="map-fallback" class="map-fallback" hidden>底图暂时无法加载，右侧行程仍可正常查看。</div><div id="map-empty" class="map-empty" hidden><span id="map-empty-kicker">尚未定位</span><strong id="map-empty-title">这一天的地图点待补充</strong><p>以下活动尚无经核实的坐标，因此不会在地图上虚构位置。</p><div id="map-empty-items" class="map-empty-items"></div></div><div class="map-location"><span id="map-location-kicker">ALL DAYS</span><strong id="map-location-title">整段旅程，一眼看清</strong><small id="map-location-note">点选日期，深入当天路线。</small></div><div class="map-scale-note">连线仅表示顺序，图标为地标参考位置；请按实际入口导航。</div></div>
         <div class="atlas-footer"><div id="map-legend" class="map-legend"></div><button id="export-button" class="text-control" type="button">下载当前行程 JSON ↓</button></div>
       </div>
@@ -59,7 +61,9 @@
     </div>
   </aside>
 
-  <dialog id="connect-dialog" class="connect-dialog"><form method="dialog"><button class="dialog-close" aria-label="关闭" value="cancel">×</button><p class="section-kicker">CONNECT YOUR TRIP</p><h2>把自己的旅程带进工作台</h2><p>先让已安装 Skill 的代理生成 trip.json。最通用的同机方式是启动共享文件工作台：代理保存同一文件后，地图和日程自动刷新；网页不会调用模型。</p><div class="connect-steps"><div><b>01</b><span>代理生成并校验 trip.json</span></div><div><b>02</b><span>运行共享文件模式，打开打印的专属链接</span></div><div><b>03</b><span>在工作台复制修改要求，交给代理处理</span></div></div><code>python3 bridge/server.py --provider manual --trip /你的路径/trip.json</code><p>Codex CLI 或 Claude Code CLI 也可改用 <code>--provider codex</code> 或 <code>--provider claude</code>，从网页直接生成待确认提案；这会使用所选代理自己的模型配额。跨设备则使用「导入行程」及 JSON 下载/重新导入。</p><p class="dialog-footnote">浏览器可能询问是否允许连接本机服务；只对你信任的页面授权，不要分享专属链接。</p><div class="dialog-actions"><button id="connect-confirm" class="apply-button" type="button">连接本机桥接 →</button></div></form></dialog>
+  <dialog id="start-dialog" class="connect-dialog"><form method="dialog"><button class="dialog-close" aria-label="关闭" value="cancel">×</button><p class="section-kicker">YOUR TRIP / 私人规划</p><h2>规划自己的旅程</h2><p>这里是公开示例，不运行或托管你的模型。要在同一页对话、编辑与保存，请打开本机工作台。</p><p><strong>已经安装远行策划？</strong> Mac 上可双击安装目录中的「scripts/打开远行策划.command」新建或继续旅程，无需先开聊天。也可以在 Codex 里说「打开远行策划工作台」。已有旅程就说「把这趟旅行接到工作台」。</p><p>本机空白页可直接点「试改京都五日游」。如果已经在这里确认了调整，先下载当前行程，再到本机选「导入已有行程」。</p><button type="button" id="save-example" hidden>下载当前京都行程</button><details><summary>不用聊天，直接在电脑上启动</summary><p>在已安装的 Skill 目录运行（需要 Python 和已授权的 Codex CLI）：</p><code>python3 scripts/open_studio.py --project ~/TravelPlans/my-trip</code><p>同一个目录会接续同一份行程。勿分享本机配对链接。</p></details><div class="dialog-actions"><a class="text-control" href="https://github.com/judefluen-coder/plan-and-maintain-trips#readme" target="_blank" rel="noopener noreferrer">查看安装说明 ↗</a><button value="close" class="apply-button">知道了</button></div></form></dialog>
+  <dialog id="map-consent" class="connect-dialog"><form method="dialog"><h2>加载外部街道底图？</h2><p>这会从 unpkg 加载地图程序，在含有行程数据的画布中运行，并向 OpenFreeMap 请求当前区域的街道图块。你也可以留在本地示意图，不加载外部地图服务。</p><div class="dialog-actions"><button class="plain-button" value="cancel">保持本地示意图</button><button class="apply-button" value="online">加载在线底图</button></div></form></dialog>
+  <dialog id="connect-dialog" class="connect-dialog"><form method="dialog"><button class="dialog-close" aria-label="关闭" value="cancel">×</button><p class="section-kicker">CONNECT YOUR TRIP</p><h2>把自己的旅程带进工作台</h2><p><strong>用 Codex？</strong> 在 Codex 里说「打开远行策划工作台」。打开的是独立的本机页面，可以从零开始，对话、调整和导出都在那一页完成。</p><p>以下是静态网站的兼容方式：让其他代理生成 trip.json，启动共享文件工作台。代理保存同一文件后，地图和日程自动刷新；共享文件模式不会调用模型。</p><div class="connect-steps"><div><b>01</b><span>代理生成并校验 trip.json</span></div><div><b>02</b><span>运行共享文件模式，打开打印的专属链接</span></div><div><b>03</b><span>在工作台复制修改要求，交给代理处理</span></div></div><code>python3 bridge/server.py --provider manual --trip /你的路径/trip.json</code><p>Codex CLI 或 Claude Code CLI 也可改用 <code>--provider codex</code> 或 <code>--provider claude</code>，从网页直接生成待确认提案；这会使用所选代理自己的模型配额。跨设备则使用「导入行程」及 JSON 下载/重新导入。</p><p class="dialog-footnote">浏览器可能询问是否允许连接本机服务；只对你信任的页面授权，不要分享专属链接。</p><div class="dialog-actions"><button id="connect-confirm" class="apply-button" type="button">连接本机桥接 →</button></div></form></dialog>
   <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>

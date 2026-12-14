@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "trip": {
+    "id": "kyoto-2027-may",
+    "title": "京都五日慢游",
+    "start_date": "2027-05-17",
+    "end_date": "2027-05-21",
+    "travelers": 2,
+    "home_currency": "JPY",
+    "timezone": "Asia/Tokyo",
+    "scope_note": "按首日上午可游览、末日下午离开京都拟排。住宿和往返班次尚未落实；时间均为当地建议时段，坐标仅供认路，入口请看现场指示。官网页面仅供查阅，出行日期的开放、票价和余位均待复核。"
+  },
+  "preferences": {
+    "pace": "low",
+    "interests": ["庭园", "寺社建筑", "街巷小吃"],
+    "mobility": "减少爬坡，午间留足坐下休息的时间。",
+    "lodging": "倾向京都站一带连住四晚。",
+    "transport": "优先铁路和短程步行。"
+  },
+  "segments": [
+    {"id": "kyoto", "base": "京都", "start_date": "2027-05-17", "end_date": "2027-05-21", "nights": 4, "lodging_status": "shortlist"}
+  ],
+  "transports": [],
+  "anchors": [
+    {"id": "kiyomizu-morning", "name": "清水寺", "date": "2027-05-17", "time": "09:30", "rigidity": "soft", "booking_id": "kiyomizu-visit"},
+    {"id": "tenryuji-morning", "name": "天龙寺庭园", "date": "2027-05-18", "time": "09:00", "rigidity": "soft", "booking_id": "tenryuji-visit"},
+    {"id": "nijo-morning", "name": "二条城与二之丸御殿", "date": "2027-05-19", "time": "09:30", "rigidity": "soft", "booking_id": "nijo-visit"},
+    {"id": "fushimi-inari-morning", "name": "伏见稻荷大社", "date": "2027-05-20", "time": "09:00", "rigidity": "soft"},
+    {"id": "higashi-honganji-morning", "name": "东本愿寺", "date": "2027-05-21", "time": "08:45", "rigidity": "soft"}
+  ],
+  "bookings": [
+    {"id": "kiyomizu-visit", "item": "清水寺", "status": "needs_recheck", "intended_date": "2027-05-17", "intended_time": "09:30", "travelers": 2, "source_url": "https://www.kiyomizudera.or.jp/access.php", "checked_at": "2026-12-14T09:45:00Z", "next_check_at": "2027-05-10T09:00:00+09:00", "price": null, "price_basis": "两人参观，票价及附加费用待复核。", "fallback": "如停止参拜，直接从清水坂往三年坂走。"},
+    {"id": "tenryuji-visit", "item": "天龙寺庭园", "status": "needs_recheck", "intended_date": "2027-05-18", "intended_time": "09:00", "travelers": 2, "source_url": "https://www.tenryuji.com/visit/", "checked_at": "2026-12-14T09:45:00Z", "next_check_at": "2027-05-11T09:00:00+09:00", "price": null, "price_basis": "两人参观，票价及附加费用待复核。", "fallback": "庭园若关闭，绕至野宫神社附近走一段竹林。"},
+    {"id": "nijo-visit", "item": "二条城与二之丸御殿", "status": "needs_recheck", "intended_date": "2027-05-19", "intended_time": "09:30", "travelers": 2, "source_url": "https://nijo-jocastle.city.kyoto.lg.jp/admission/ticket/", "checked_at": "2026-12-14T09:45:00Z", "next_check_at": "2027-05-12T09:00:00+09:00", "price": null, "price_basis": "两人参观，票价及附加费用待复核。", "fallback": "二之丸若暂停开放，先确认城内庭园能否单独参观；休城则改去神泉苑。"},
+    {"id": "tofukuji-visit", "item": "东福寺本坊庭园", "status": "needs_recheck", "intended_date": "2027-05-20", "intended_time": "13:00", "travelers": 2, "source_url": "https://tofukuji.jp/guide/", "checked_at": "2026-12-14T09:45:00Z", "next_check_at": "2027-05-13T09:00:00+09:00", "price": null, "price_basis": "两人参观，票价及附加费用待复核。", "fallback": "如临时关闭或排队久，直接从东福寺站回程。"},
+    {"id": "shoseien-visit", "item": "涉成园", "status": "needs_recheck", "intended_date": "2027-05-21", "intended_time": "10:00", "travelers": 2, "source_url": "https://www.higashihonganji.or.jp/about/guide/shoseien/", "checked_at": "2026-12-14T09:45:00Z", "next_check_at": "2027-05-14T09:00:00+09:00", "price": null, "price_basis": "两人参观，票价及附加费用待复核。", "fallback": "时间紧就从东本愿寺直接回京都站。"}
+  ],
+  "planning_checklist": [
+    {"booking_id": "kiyomizu-visit", "name": "清水寺", "date": "2027-05-17", "action": "核对当日开闭门、参拜费及临时管制，预留上坡时间。", "url": "https://www.kiyomizudera.or.jp/access.php"},
+    {"booking_id": "tenryuji-visit", "name": "天龙寺庭园", "date": "2027-05-18", "action": "核对庭园开放时间与收费范围，另查北门通行情况。", "url": "https://www.tenryuji.com/visit/"},
+    {"booking_id": "nijo-visit", "name": "二条城与二之丸御殿", "date": "2027-05-19", "action": "先查二之丸御殿是否开放，再选对应票种。本次不含本丸御殿。", "url": "https://nijo-jocastle.city.kyoto.lg.jp/admission/ticket/"},
+    {"booking_id": "tofukuji-visit", "name": "东福寺本坊庭园", "date": "2027-05-20", "action": "午餐后按体力决定，出发前查本坊庭园的受理时间与参拜费。", "url": "https://tofukuji.jp/guide/"},
+    {"booking_id": "shoseien-visit", "name": "涉成园", "date": "2027-05-21", "action": "先核对返程余量，再查开园、临时活动和入园费用。", "url": "https://www.higashihonganji.or.jp/about/guide/shoseien/"}
+  ],
+  "days": [
+    {
+      "date": "2027-05-17",
+      "base": "京都",
+      "title": "东山 · 从清水寺走下石阶",
+      "primary_outcome": "从仁王门进清水寺，沿三年坂慢慢下山。",
+      "pace": "low",
+      "estimated_walk_km": 3.2,
+      "anchor_ids": ["kiyomizu-morning"],
+      "hard_anchor_ids": [],
+      "items": [
+        {"id": "kiyomizu", "name": "清水寺", "start": "09:30", "end": "11:00", "lat": 34.995567, "lon": 135.783081, "icon": "landmark", "wikipedia": "ja:清水寺", "anchor_id": "kiyomizu-morning", "booking_id": "kiyomizu-visit", "rigidity": "soft", "coordinate_source_url": "https://commons.wikimedia.org/wiki/File:Kiyomizu_Temple_Niomon_Gate.jpg", "note": "在仁王门前广场会合，从本堂望向京都市区。"},
+        {"id": "sannenzaka", "name": "三年坂", "start": "11:20", "end": "11:50", "lat": 34.996472, "lon": 135.780931, "icon": "walk", "wikipedia": "ja:産寧坂", "mode_from_previous": "walk", "rigidity": "soft", "weather_sensitive": true, "note": "顺坡下行，留时间看沿街陶器铺。"},
+        {"id": "higashiyama-lunch", "name": "东山午餐", "start": "12:00", "end": "13:15", "icon": "food", "mode_from_previous": "walk", "rigidity": "soft", "meal": "lunch", "note": "二年坂一带就近找有座位的面馆。"},
+        {"id": "yasaka", "name": "八坂神社", "start": "13:45", "end": "14:20", "lat": 35.0037, "lon": 135.7775, "icon": "landmark", "wikipedia": "ja:八坂神社", "mode_from_previous": "walk", "rigidity": "optional", "weather_sensitive": true, "coordinate_source_url": "https://vinformation.net/blog/2009/05/09/200905-article_13/", "note": "从南侧入境内，走到西楼门结束。"}
+      ],
+      "first_cut": "八坂神社",
+      "weather_fallback": "石阶湿滑时原路下至清水坂，改在室内吃饭，取消八坂神社。",
+      "field_card_status": "draft",
+      "guide": {
+        "before": "先寄存行李，确认清水寺开门公告。抵达偏晚则整体顺延。",
+        "transport": "到清水道或五条坂后步行上坡，给人流和找路留半小时。",
+        "food": "午餐安排在下坡途中，吃完稍作休息；晚餐回住处附近解决。",
+        "decision": "走完石阶就累了，午餐后直接回去休息。",
+        "links": [
+          {"label": "清水寺参观信息", "url": "https://www.kiyomizudera.or.jp/access.php"}
+        ]
+      }
+    },
+    {
+      "date": "2027-05-18",
+      "base": "京都",
+      "title": "岚山 · 池畔与竹林",
+      "primary_outcome": "看天龙寺曹源池，再从竹林一侧绕回街市。",
+      "pace": "low",
+      "estimated_walk_km": 3.4,
+      "anchor_ids": ["tenryuji-morning"],
+      "hard_anchor_ids": [],
+      "items": [
+        {"id": "tenryuji", "name": "天龙寺庭园", "start": "09:00", "end": "10:20", "lat": 35.0159, "lon": 135.6769, "icon": "garden", "wikipedia": "ja:天龍寺", "anchor_id": "tenryuji-morning", "booking_id": "tenryuji-visit", "rigidity": "soft", "coordinate_source_url": "https://vinformation.net/blog/2012/07/10/201207-article_1/", "note": "总门前会合，以曹源池庭园为主，不加特别参观。"},
+        {"id": "nonomiya", "name": "野宫神社与竹林", "start": "10:45", "end": "11:20", "lat": 35.01778, "lon": 135.67417, "icon": "walk", "wikipedia": "ja:野宮神社", "mode_from_previous": "walk", "rigidity": "soft", "weather_sensitive": true, "note": "沿竹林小径走到神社，遇人多就提前折返。"},
+        {"id": "arashiyama-lunch", "name": "岚山午餐", "start": "11:45", "end": "13:00", "icon": "food", "mode_from_previous": "walk", "rigidity": "soft", "meal": "lunch", "note": "找一家能坐下吃汤豆腐或荞麦面的店。"},
+        {"id": "togetsukyo", "name": "渡月桥", "start": "13:20", "end": "13:50", "lat": 35.012806, "lon": 135.677722, "icon": "walk", "wikipedia": "ja:渡月橋", "mode_from_previous": "walk", "rigidity": "optional", "weather_sensitive": true, "note": "沿桂川北岸看桥，视人流决定是否过桥。"}
+      ],
+      "first_cut": "渡月桥",
+      "weather_fallback": "大雨时取消渡月桥，避开竹林小路，在车站附近用餐。",
+      "field_card_status": "draft",
+      "guide": {
+        "before": "查庭园临时公告、北门是否可走及岚山一带天气。",
+        "transport": "从京都站搭 JR 嵯峨野线到嵯峨岚山站，预留约二十分钟步行到天龙寺。",
+        "food": "从野宫神社回到主街吃饭，尽量避开渡月桥桥头的排队店。",
+        "decision": "午餐结束若已疲劳，直接回车站；下午不再跨区赶场。",
+        "links": [
+          {"label": "天龙寺庭园参观信息", "url": "https://www.tenryuji.com/visit/"}
+        ]
+      }
+    },
+    {
+      "date": "2027-05-19",
+      "base": "京都",
+      "title": "二条城 · 御殿与小庭院",
+      "primary_outcome": "留足两小时看二之丸御殿和庭园，午后沿御池通慢走。",
+      "pace": "low",
+      "estimated_walk_km": 3.1,
+      "anchor_ids": ["nijo-morning"],
+      "hard_anchor_ids": [],
+      "items": [
+        {"id": "nijo", "name": "二条城与二之丸御殿", "start": "09:30", "end": "11:30", "lat": 35.012694, "lon": 135.751222, "icon": "landmark", "wikipedia": "ja:二条城", "anchor_id": "nijo-morning", "booking_id": "nijo-visit", "rigidity": "soft", "arrival_buffer_minutes": 15, "coordinate_source_url": "https://www2.city.kyoto.lg.jp/somu/rekishi/fm/ishibumi/html/na112.html", "note": "在东大手门前石碑旁会合，先确认二之丸御殿入口。"},
+        {"id": "shinsenen", "name": "神泉苑", "start": "11:50", "end": "12:10", "lat": 35.011381, "lon": 135.748372, "icon": "garden", "wikipedia": "ja:神泉苑", "mode_from_previous": "walk", "rigidity": "soft", "weather_sensitive": true, "note": "看看池塘与朱桥，沿开放区域短走。"},
+        {"id": "oike-lunch", "name": "御池通午餐", "start": "12:25", "end": "13:40", "icon": "food", "mode_from_previous": "walk", "rigidity": "soft", "meal": "lunch", "note": "选靠近地铁站的定食店，饭后坐下喝茶。"},
+        {"id": "mikane", "name": "御金神社", "start": "14:00", "end": "14:25", "lat": 35.011841, "lon": 135.754966, "icon": "landmark", "wikipedia": "ja:御金神社", "mode_from_previous": "walk", "rigidity": "optional", "weather_sensitive": true, "note": "若队伍不长，可顺路看看金色鸟居。"}
+      ],
+      "first_cut": "御金神社",
+      "weather_fallback": "下雨时缩短城内花园，在附近用餐休息，取消御金神社。",
+      "field_card_status": "draft",
+      "guide": {
+        "before": "查看城内休止区域，确认票种含二之丸御殿，预留十五分钟排队。",
+        "transport": "搭地铁东西线到二条城前站，出城后向南到神泉苑，再沿御池通往东。",
+        "food": "午餐找可坐下的定食店，不为特定餐厅折返。",
+        "decision": "御金神社若排长队，直接从就近地铁站返回。",
+        "links": [
+          {"label": "二条城与二之丸御殿参观信息", "url": "https://nijo-jocastle.city.kyoto.lg.jp/admission/ticket/"},
+          {"label": "二条城开放及休城日", "url": "https://nijo-jocastle.city.kyoto.lg.jp/guide/annai/"}
+        ]
+      }
+    },
+    {
+      "date": "2027-05-20",
+      "base": "京都",
+      "title": "伏见稻荷 · 鸟居与方丈庭园",
+      "primary_outcome": "从楼门走到千本鸟居，走短线折返，不登顶。",
+      "pace": "low",
+      "estimated_walk_km": 3.8,
+      "anchor_ids": ["fushimi-inari-morning"],
+      "hard_anchor_ids": [],
+      "items": [
+        {"id": "fushimi-inari", "name": "伏见稻荷大社", "start": "09:00", "end": "10:30", "lat": 34.96713, "lon": 135.77265, "icon": "landmark", "wikipedia": "ja:伏見稲荷大社", "anchor_id": "fushimi-inari-morning", "rigidity": "soft", "coordinate_source": "© OpenStreetMap contributors · way 105449733 (Mapcarta)", "note": "楼门前集合，参拜后只走一段鸟居。"},
+        {"id": "inari-station", "name": "JR 稻荷站", "start": "10:45", "end": "11:00", "lat": 34.966833, "lon": 135.77085, "icon": "rail", "wikipedia": "ja:稲荷駅", "mode_from_previous": "walk", "rigidity": "soft", "note": "回到 JR 站，查往京都方向停靠东福寺的列车。"},
+        {"id": "tofukuji-station", "name": "JR 东福寺站", "start": "11:25", "end": "11:35", "lat": 34.980917, "lon": 135.769917, "icon": "rail", "wikipedia": "ja:東福寺駅", "mode_from_previous": "rail", "rigidity": "soft", "note": "前一段预留候车与乘车时间，按当日实际班次调整。"},
+        {"id": "tofukuji-lunch", "name": "东福寺站午餐", "start": "11:40", "end": "12:40", "icon": "food", "mode_from_previous": "walk", "rigidity": "soft", "meal": "lunch", "note": "车站附近吃热面或盖饭，歇脚后再作决定。"},
+        {"id": "tofukuji", "name": "东福寺本坊庭园", "start": "13:00", "end": "14:00", "lat": 34.9765, "lon": 135.7728, "icon": "garden", "wikipedia": "ja:東福寺", "mode_from_previous": "walk", "booking_id": "tofukuji-visit", "rigidity": "optional", "weather_sensitive": true, "coordinate_source_url": "https://vinformation.net/blog/2008/10/25/200810-article_7/", "note": "地图标记日下门附近，入内只看方丈庭园。"}
+      ],
+      "first_cut": "东福寺本坊庭园",
+      "weather_fallback": "雨大时只走楼门和本殿附近，取消鸟居深处与东福寺庭园。",
+      "field_card_status": "draft",
+      "guide": {
+        "before": "先查大社参道提示，再看 JR 奈良线运行情况。",
+        "transport": "从京都站搭 JR 奈良线至稻荷站。回程在东福寺站下车，午餐后步行至寺院。",
+        "food": "在车站周边留一小时午休。若上午结束太晚，直接回京都站吃饭。",
+        "decision": "上午台阶走得累就跳过庭园，优先休息。",
+        "links": [
+          {"label": "东福寺本坊庭园参观信息", "url": "https://tofukuji.jp/guide/"},
+          {"label": "伏见稻荷大社地图", "url": "https://inari.jp/trip/"}
+        ]
+      }
+    },
+    {
+      "date": "2027-05-21",
+      "base": "京都",
+      "title": "京都站前 · 早参与池泉",
+      "primary_outcome": "上午参拜东本愿寺，午后留给取行李和返程。",
+      "pace": "low",
+      "estimated_walk_km": 2.6,
+      "anchor_ids": ["higashi-honganji-morning"],
+      "hard_anchor_ids": [],
+      "items": [
+        {"id": "higashi-honganji", "name": "东本愿寺", "start": "08:45", "end": "09:35", "lat": 34.991, "lon": 135.75943, "icon": "landmark", "wikipedia": "ja:東本願寺", "anchor_id": "higashi-honganji-morning", "rigidity": "soft", "coordinate_source": "© OpenStreetMap contributors · way 1241560765 (Mapcarta)", "note": "御影堂门前集合，依当天开放情况参拜。"},
+        {"id": "shoseien", "name": "涉成园", "start": "10:00", "end": "10:55", "lat": 34.9913, "lon": 135.7623, "icon": "garden", "wikipedia": "ja:渉成園", "mode_from_previous": "walk", "booking_id": "shoseien-visit", "rigidity": "optional", "weather_sensitive": true, "coordinate_source_url": "https://vinformation.net/blog/2010/04/04/201004-article_2/", "note": "从西门一侧高石垣附近开始，选一段池畔散步。"},
+        {"id": "kyoto-station", "name": "京都站", "start": "11:25", "end": "11:50", "lat": 34.985458, "lon": 135.757756, "icon": "rail", "wikipedia": "ja:京都駅", "mode_from_previous": "walk", "rigidity": "soft", "note": "核对返程票面、检票口与寄存位置，不预设车次。"},
+        {"id": "kyoto-lunch", "name": "京都站午餐", "start": "12:00", "end": "13:00", "icon": "food", "mode_from_previous": "walk", "rigidity": "soft", "meal": "lunch", "note": "站内简餐，赶时间改选便当。"}
+      ],
+      "first_cut": "涉成园",
+      "weather_fallback": "下雨或返程提前就省去涉成园，直接到京都站内休息。",
+      "field_card_status": "draft",
+      "guide": {
+        "before": "前夜查好返程时间，退房后先寄存行李。",
+        "transport": "从京都站沿乌丸通往北到东本愿寺，再向东步行至涉成园。",
+        "food": "留在车站吃饭，饭后预留取行李、找站台及排队的时间。",
+        "decision": "若实际班次较早，先删庭园，必要时取消晨间参拜。",
+        "links": [
+          {"label": "涉成园参观信息", "url": "https://www.higashihonganji.or.jp/about/guide/shoseien/"},
+          {"label": "东本愿寺开门与交通", "url": "https://www.higashihonganji.or.jp/worship/access/"}
+        ]
+      }
+    }
+  ],
+  "exclusions": [],
+  "decisions": [],
+  "evidence": [
+    {"id": "kiyomizu-visit-info", "claim": "官网列出分季参拜时间及交通，所见时间表为 2026 年。未确认出行当日开放或票务。", "source_type": "official_venue", "source_url": "https://www.kiyomizudera.or.jp/access.php", "checked_at": "2026-12-14T09:45:00Z", "applies_to": "2027-05-17", "next_check_at": "2027-05-10T09:00:00+09:00"},
+    {"id": "tenryuji-visit-info", "claim": "官网分列庭园、诸堂与法堂的参拜信息。未确认出行当日开放或票务。", "source_type": "official_venue", "source_url": "https://www.tenryuji.com/visit/", "checked_at": "2026-12-14T09:45:00Z", "applies_to": "2027-05-18", "next_check_at": "2027-05-11T09:00:00+09:00"},
+    {"id": "nijo-visit-info", "claim": "官网区分入城及二之丸御殿票与本丸御殿预约票。未确认出行当日开放或票务。", "source_type": "official_venue", "source_url": "https://nijo-jocastle.city.kyoto.lg.jp/admission/ticket/", "checked_at": "2026-12-14T09:45:00Z", "applies_to": "2027-05-19", "next_check_at": "2027-05-12T09:00:00+09:00"},
+    {"id": "tofukuji-visit-info", "claim": "官网按参观区域列出本坊庭园等的收费及受理时间。未确认出行当日开放或票务。", "source_type": "official_venue", "source_url": "https://tofukuji.jp/guide/", "checked_at": "2026-12-14T09:45:00Z", "applies_to": "2027-05-20", "next_check_at": "2027-05-13T09:00:00+09:00"},
+    {"id": "shoseien-visit-info", "claim": "东本愿寺另列涉成园开园时间与活动公告。未确认出行当日开放或票务。", "source_type": "official_venue", "source_url": "https://www.higashihonganji.or.jp/about/guide/shoseien/", "checked_at": "2026-12-14T09:45:00Z", "applies_to": "2027-05-21", "next_check_at": "2027-05-14T09:00:00+09:00"}
+  ]
+}

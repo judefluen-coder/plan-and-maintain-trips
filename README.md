@@ -26,13 +26,62 @@
 
 ## 先看真正能操作的工作台
 
+[在线试改京都首日](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/?example=kyoto&cut=1) · [下载 v1.0 工作台](https://github.com/judefluen-coder/plan-and-maintain-trips/releases/download/v1.0.0/plan-and-maintain-trips.zip) · [开始自己的旅行](#30-秒开始使用)
+
+**“不去八坂神社，上午不动。”** 看下面两条时间线：清水寺、三年坂和午餐都还在，下午空出来了。点「只采用这一天」，先检查差异，再决定要不要保存。
+
+[![京都首日：地图、站点照片与两条时间线同步对比](assets/studio-v1-kyoto.png)](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/?example=kyoto&cut=1)
+
+在线示例提供固定的调整，不调用模型，刷新还原。[地图与照片署名](web/examples/kyoto/credits.md) · [剪辑台用法](web/README.md#行程剪辑台)
+
+**想自己改？** 在空白本机工作台点「试改京都五日游」，或直接输入自己的目的地。可以拖动站点、跨天移动、替换、移除，也能在剪辑台说「晚出发 45 分钟，保留预约」。本机手动编辑不花模型额度；语言调整使用你授权的 Codex CLI。保存前可核对，保存后能从「历史版本」恢复。
+
+<details>
+<summary>看巴黎五日：从全程地图下钻到某一天</summary>
+
+[试改巴黎案例](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/) · [开始自己的旅行](#30-秒开始使用) · [看法国完整攻略](examples/france-2026/README.md)
+
+**“下午一点的奥赛别动，上午少逛一个馆。”** 点「试改巴黎 Day 2」，预览少去一站之后的地图和时间轴，再决定采用还是放弃。公开示例无需安装，演示的是固定调整，不会调用模型。
+
+<p align="center">
+  <a href="assets/workbench-overview-v3.png"><img src="assets/workbench-overview-v3.png" alt="远行策划真实工作台：巴黎五日总览地图与逐日入口" width="100%"></a>
+</p>
+
+**Day 4：景点地图、时间轴和完整执行看板**
+
+<p align="center"><a href="assets/workbench-day-map-v3.png"><img src="assets/workbench-day-map-v3.png" alt="远行策划 Day 4 景点图标与时间轴联动" width="100%"></a></p>
+<p align="center"><a href="assets/workbench-day-board-v3.png"><img src="assets/workbench-day-board-v3.png" alt="远行策划 Day 4 路线、票券、交通餐食与应变看板" width="100%"></a></p>
+</details>
+
+<p align="center"><sub>以上均为实际工作台截图，不是概念稿。巴黎内容是已过去的 2026 年脱敏攻略；地图点不是入口导航，票务状态不代表今天可订。</sub></p>
+
+**同一个旅行项目，两个入口。** 可以完全在 Codex 里聊，也可以直接打开地图工作台：Mac 双击安装目录中的 [打开远行策划.command](scripts/打开远行策划.command)，或在 Codex 说「打开远行策划工作台」。工作台复用 Pages 的路线图、每日时间轴和执行看板；在右下角可以直接跟策划师讨论选中的一天。首次填写目的地、天数、人数，并选择抵达日期或「日期未定」。不必先生成 JSON，也不需要在两个窗口之间传话。
+
+<details>
+<summary>看本机工作台：从零开始，到逐项核对修改</summary>
+
+![未定日期也可以排逐日行程](assets/studio-v1-start.png)
+
+![只改午餐备注，保存前就能看到前后差异](assets/studio-v1-review.png)
+
+</details>
+
+<details>
+<summary>展开查看平台支持、安装方式和实测范围</summary>
+
+带日期的路线生成后，地图上方有三个[本机规划工具](web/README.md#地图上方的三个工具)：
+
+- **比较方案**：试排「轻松漫游」或「充实探索」，切换地图和日程。可以只采用其中一天，核对草案后再保存。每次主动生成一版，使用一次本机 Codex。
+- **路程核对**：先在本机检查时间冲突和提前到场要求。经你同意后，向 [FOSSGIS](https://routing.openstreetmap.de/about.html) 发送选定日期的步行路段坐标，估算路程和余量。公共交通仍需另查。
+- **预约查证**：按天看来源、上次核对时间和待办，缺证据的余票状态标为待复核。不自动订票。
+
 > **跨平台使用说明：**这是一份遵循 [Agent Skills 开放格式](https://github.com/agentskills/agentskills/blob/main/docs/specification.mdx)的旅行规划 Skill，不限于 Codex。能安装 Skill 且可读写本地文件的代理，均可生成 `trip.json`，导入同一个工作台查看；本机自动提案桥接支持 Codex CLI，并新增 Claude Code CLI 适配器（协议与校验测试已通过，当前账号余额不足，未完成真实生成测试）。DeepSeek 等模型服务不是可安装 Skill 的代理，需通过支持它们的代理运行。
 
 ### 选你的入口
 
 | 你使用的工具 | 安装 Skill | 与工作台的连接 |
 | --- | --- | --- |
-| Codex CLI / App | 下方 `npx skills` 或原有手动安装 | 导入/导出 JSON；Codex CLI 可选自动提案桥接 |
+| Codex CLI / App | 下方 `npx skills` 或原有手动安装 | 纯聊天，或唤起本机完整工作台；GitHub Pages 仅展示/交接 |
 | [Claude Code](https://code.claude.com/docs/en/skills) | `npx skills` 选择 Claude Code | JSON 交接；CLI 可选自动提案桥接，需有效模型授权或余额 |
 | [OpenCode](https://opencode.ai/docs/skills/) | `npx skills` 选择 OpenCode | 已实测：生成、修改本机 `trip.json`，线上工作台导入与自动刷新 |
 | [Kimi Code CLI](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html)、[Gemini CLI](https://geminicli.com/docs/cli/skills/)、[Cursor](https://cursor.com/docs/skills)、[Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/)、[GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) | 用 `npx skills` 选择对应代理；按该代理的方式调用 Skill | 支持同机共享文件或跨设备 JSON 交接的设计路径；尚未逐一实机运行 |
@@ -47,28 +96,15 @@
 npx skills add judefluen-coder/plan-and-maintain-trips --skill plan-and-maintain-trips
 ```
 
-本仓库根目录就是 Skill，因此 `npx skills` 可能复制整仓库。需要本地 ZIP 导入（如 WorkBuddy/CodeBuddy）时，可下载 [v0.3.0 精简 Skill ZIP](https://github.com/judefluen-coder/plan-and-maintain-trips/releases/download/v0.3.0/plan-and-maintain-trips-skill.zip)；也可克隆仓库后运行 `python3 scripts/package_skill.py /仓库外/plan-and-maintain-trips.zip` 自行打包。安装后在代理对话里说“使用 plan-and-maintain-trips Skill，为我生成旅程 `trip.json`”，让代理在 Skill 目录外保存文件。具体调用语法随代理变化，例如 Codex 用 `$plan-and-maintain-trips`，Kimi Code CLI 用 `/skill:plan-and-maintain-trips`；不要把这些写法互换。
+[v1.0 安装包](https://github.com/judefluen-coder/plan-and-maintain-trips/releases/download/v1.0.0/plan-and-maintain-trips.zip) 解压至独立目录，确保目录下直接有 `SKILL.md`。需要 Python 3.10+。Mac 可双击 `scripts/打开远行策划.command`；其他系统可在该目录运行 `python3 scripts/open_studio.py --project ~/TravelPlans/my-trip`。项目目录请放在安装目录之外。语言规划另需已授权的 Codex CLI。
 
-**同一台电脑上，推荐共享文件工作台：**在安装目录或仓库根目录运行 `python3 bridge/server.py --provider manual --trip /你的绝对路径/trip.json`，打开它给出的专属链接并连接。选一天、写下调整要求、点“复制要求给 AI 代理”，把文字发给已安装 Skill 的代理；代理修改同一份 `trip.json` 后，工作台会自动刷新地图与日程。这种模式不从网页调用模型，也不要求代理提供可编程 CLI。请让代理写完后运行校验；工作台只自动展示校验通过的文件。
+**其他代理的同机兼容模式：共享文件工作台：**在安装目录或仓库根目录运行 `python3 bridge/server.py --provider manual --trip /你的绝对路径/trip.json`，打开它给出的专属链接并连接。选一天、写下调整要求、点“复制要求给 AI 代理”，把文字发给已安装 Skill 的代理；代理修改同一份 `trip.json` 后，工作台会自动刷新地图与日程。这种模式不从网页调用模型，也不要求代理提供可编程 CLI。请让代理写完后运行校验；工作台只自动展示校验通过的文件。
 
 **不同设备或不能共享文件时，使用 JSON 交接：**打开[工作台](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/)导入 `trip.json`。调整时依次点“① 下载交接 JSON”“② 复制要求给 AI 代理”，完成后重新导入。此路径不会自动同步或备份旧文件。
 
 这些跨代理路径使用你所选代理自己的模型、授权和费用；GitHub Pages 不提供算力，也不保存行程。共享文件模式会读本机文件，但不会替你批准代理改动；保留上一版并核对硬预约。Codex CLI 与 Claude Code CLI 桥接可由网页发起本机模型调用；其他代理尚无已验证的一键模型直连。
 
-[打开远行策划工作台](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/)即可体验，无需安装。默认进入[巴黎五日历史案例](examples/france-2026/README.md)：在总图点 Day，下钻到当天地图和时间轴；订票、交通、餐食与临场取舍会在下方执行看板同步切换。Day 2 还可以体验**仅在浏览器内生效**的模拟修改提案。
-
-<p align="center">
-  <a href="assets/workbench-overview-v2.jpg"><img src="assets/workbench-overview-v2.jpg" alt="远行策划真实工作台：巴黎五日总览地图与逐日入口" width="100%"></a>
-</p>
-
-<details>
-<summary>展开看 Day 4：景点地图、时间轴和完整执行看板</summary>
-
-<p align="center"><a href="assets/workbench-day-map-v2.jpg"><img src="assets/workbench-day-map-v2.jpg" alt="远行策划 Day 4 景点图标与时间轴联动" width="100%"></a></p>
-<p align="center"><a href="assets/workbench-day-board-v2.jpg"><img src="assets/workbench-day-board-v2.jpg" alt="远行策划 Day 4 路线、票券、交通餐食与应变看板" width="100%"></a></p>
 </details>
-
-<p align="center"><sub>以上均为实际工作台截图，不是概念稿。巴黎内容是已过去的 2026 年脱敏攻略；地图点不是入口导航，票务状态不代表今天可订。</sub></p>
 
 ## 除工作台之外，还能交付什么
 
@@ -107,17 +143,12 @@ npx skills add judefluen-coder/plan-and-maintain-trips --skill plan-and-maintain
 
 ## 从示例走到自己的旅程
 
-1. **先体验：**打开[巴黎工作台](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/)，点击 Day 标签或地图圆章，下钻后在「执行看板」查看完整信息。旧的[里斯本虚构示例](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/?demo=lisbon)仍可切换。
-2. **创建自己的计划：**安装 Skill 后，在你使用的代理对话中描述日期、目的地、偏好和已有预约，让它在 Skill 目录**之外**生成自己的 `trip.json`。网页目前不提供从零生成整段旅程的托管式 AI。
-3. **连接可视化工作台：**所有代理都可以直接导入 JSON。若使用 Codex CLI 或 Claude Code CLI 且需要网页内自动提案，确认本机 CLI 已安装并拥有可用的模型配额，再运行下方命令。桥接会打印并打开带临时配对凭据的线上工作台链接；在页面点「连接本机」完成连接。不要分享配对链接。浏览器若询问是否允许连接本机服务，只对你信任的页面授权。
+巴黎案例可以在 [GitHub Pages](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/) 直接浏览。自己的攻略不必从案例复制，安装后可在 Codex 里这样开始：
 
-   ```bash
-   python3 bridge/server.py --trip /你的绝对路径/trip.json
-   ```
+> 先聊聊法国六日的节奏，不用打开工作台。
+> 把刚才商量的计划接到远行策划工作台，已有预约不要动。
 
-   Claude Code 用户改用 `python3 bridge/server.py --provider claude --trip /你的绝对路径/trip.json`。Claude 桥接将 Skill 指导随请求发送，并禁用内置与 MCP 工具；本机 CLI 的授权或余额仍由用户自己承担。
-
-4. **检查后再修改：**选一天，用自然语言提出调整；先看地图、时间轴和差异预览，确认后才写回本地 `trip.json`，并留 `.bak` 备份。目前一次只调整一天。模型请求使用你所选 CLI 和自己的配额；GitHub Pages 不提供模型算力，也不保存你的行程。详见[工作台使用与安全说明](web/README.md)。
+之后只在工作台里交流即可。也可以一开始就说「打开远行策划工作台」。本机启动器需要 Python 和可正常授权的 Codex CLI；开发调试可在仓库运行 `python3 scripts/open_studio.py --project ~/TravelPlans/france`。其他代理仍可按[文件交接/旧版单日桥接说明](web/README.md)使用，能力不要与本机 Codex 工作台混淆。
 
 想研究完整旅行攻略而非网页演示，可阅读[巴黎＋蔚蓝海岸案例](examples/france-2026/README.md)，其中有高清路线图、订票清单、交通、餐厅与酒店选址。想离线重跑脚本与导出文件，则用[虚构的 Lisbon → Cascais 数据](examples/lisbon-coast/README.md)和[在线离线路线页](https://judefluen-coder.github.io/plan-and-maintain-trips/)；两种案例用途不同。
 

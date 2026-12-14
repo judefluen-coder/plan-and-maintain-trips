@@ -9,6 +9,11 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+if __package__:
+    from .booking_rules import booking_for, is_fixed
+else:
+    from booking_rules import booking_for, is_fixed
+
 
 def minute(value: str) -> int:
     parsed = datetime.strptime(value, "%H:%M")
@@ -30,16 +35,26 @@ def propose(data: dict, target_date: str, delay: int, closed_id: str | None, rai
         raise ValueError("day-of replanning needs structured, timed items for the selected day")
     anchors = {a.get("id"): a for a in data.get("anchors", []) if isinstance(a, dict)}
     bookings = {b.get("id"): b for b in data.get("bookings", []) if isinstance(b, dict)}
-    anchor_by_name = {str(a.get("name", "")).casefold(): a for a in anchors.values()}
+    anchor_by_name = {str(a.get("name", "")).casefold(): a for a in anchors.values() if a.get("date") in (None, target_date)}
+
+    # Keep name matching for older plans without explicit anchor references.
+    def linked(item):
+        if item.get("anchor_id") in anchors:
+            return item
+        anchor = anchor_by_name.get(item["name"].casefold())
+        return {**item, "anchor_id": anchor["id"]} if anchor else item
+
+    fixed = [item for item in items if is_fixed(linked(item), anchors, bookings)]
     plan, removed, warnings = [], [], []
     cursor = minute(items[0]["start"]) + delay
     for item in items:
         old_start, old_end = minute(item["start"]), minute(item["end"])
         if old_end <= old_start:
             raise ValueError(f"{item['name']}: end must follow start")
-        anchor = anchors.get(item.get("anchor_id")) or anchor_by_name.get(str(item["name"]).casefold(), {})
-        hard = item.get("rigidity") == "hard" or anchor.get("rigidity") == "hard"
-        affected_by_closure = closed_id and closed_id in (item.get("id"), item.get("anchor_id"), item.get("booking_id"))
+        ref = linked(item)
+        booking = booking_for(ref, anchors, bookings)
+        hard = is_fixed(ref, anchors, bookings)
+        affected_by_closure = closed_id and closed_id in (item.get("id"), ref.get("anchor_id"), booking.get("id"))
         affected_by_rain = rain and item.get("weather_sensitive") and not hard
         if affected_by_closure or affected_by_rain:
             reason = "closed" if affected_by_closure else "rain-sensitive"
@@ -53,14 +68,13 @@ def propose(data: dict, target_date: str, delay: int, closed_id: str | None, rai
             warnings.append(f"{item['name']}: proposed end spills into the next day; review or cut this stop")
         if hard and cursor > old_start:
             warnings.append(f"{item['name']}: delayed arrival conflicts with fixed {item['start']} start; manual decision required")
-        next_hard = next((other for other in items if minute(other["start"]) >= old_end and (other.get("rigidity") == "hard" or (anchors.get(other.get("anchor_id")) or anchor_by_name.get(str(other.get("name", "")).casefold(), {})).get("rigidity") == "hard")), None)
+        next_hard = next((other for other in fixed if minute(other["start"]) >= old_end), None)
         if not hard and next_hard and proposed_end > minute(next_hard["start"]):
-            if item.get("rigidity") == "optional" or item.get("id") == day.get("first_cut_id"):
+            if item.get("rigidity") == "optional" or (item.get("id") and item["id"] == day.get("first_cut_id")):
                 removed.append({"name": item["name"], "reason": "protect next fixed appointment", "hard": False})
                 continue
             warnings.append(f"{item['name']}: overlaps next fixed appointment {next_hard['name']}; shorten or remove manually")
         cursor = proposed_end
-        booking = bookings.get(item.get("booking_id") or anchor.get("booking_id"), {})
         if booking and proposed_start != old_start:
             warnings.append(f"{item['name']}: booking status {booking.get('status', 'unknown')} must be reconfirmed before moving")
         plan.append({"id": item.get("id"), "name": item["name"], "start": clock(proposed_start), "end": clock(proposed_end), "original_start": item["start"], "hard": hard})

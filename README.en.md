@@ -28,13 +28,62 @@
 
 ## See the real workbench first
 
+[Compare Kyoto Day 1](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/?example=kyoto&cut=1) · [Download the v1.0 studio](https://github.com/judefluen-coder/plan-and-maintain-trips/releases/download/v1.0.0/plan-and-maintain-trips.zip) · [Start your own trip](#start-in-30-seconds)
+
+**“Skip Yasaka Shrine, keep the morning.”** The second timeline keeps Kiyomizu-dera, Sannenzaka and lunch. The afternoon opens up. Apply just that day and review the changes before saving.
+
+[![Kyoto: compare two timelines with the same map and photos](assets/studio-v1-kyoto.png)](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/?example=kyoto&cut=1)
+
+The public demo simulates a fixed change without a model. Refreshing resets it. [Photo and map credits](web/examples/kyoto/credits.md)
+
+In the local studio, select **试改京都五日游** on a blank project or enter your own destination. Drag stops between days, replace or remove a visit, and recover a saved version. Manual edits do not use a model. Requests like “start 45 minutes later and keep my reservations” use your authorized Codex CLI.
+
+<details>
+<summary>Paris: from a five-day overview to a single day</summary>
+
+[Try the Paris demo](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/) · [Start your own trip](#start-in-30-seconds) · [Read the France itinerary](examples/france-2026/README.md)
+
+**Keep the 1 pm Orsay slot. Make the morning easier.** Try the Day 2 simulation: see which stop disappears, follow the new route, then keep or discard the preview. No model or account is needed for the demo.
+
+<p align="center">
+  <a href="assets/workbench-overview-v3.png"><img src="assets/workbench-overview-v3.png" alt="Actual Plan &amp; Maintain Trips workbench: five-day Paris overview map and day selection" width="100%"></a>
+</p>
+
+**Day 4: landmark map, timeline, and complete field-guide board**
+
+<p align="center"><a href="assets/workbench-day-map-v3.png"><img src="assets/workbench-day-map-v3.png" alt="Actual Day 4 landmark map linked to its timeline" width="100%"></a></p>
+<p align="center"><a href="assets/workbench-day-board-v3.png"><img src="assets/workbench-day-board-v3.png" alt="Actual Day 4 route, tickets, transport, food, and contingency board" width="100%"></a></p>
+</details>
+
+<p align="center"><sub>These are screenshots of the working interface, currently in Chinese—not concept art. The Paris trip is an archived 2026 case; map markers are not entrance-level navigation, and ticket labels are not current availability.</sub></p>
+
+**One trip, two entry points.** Stay in Codex chat, or open the visual workbench directly. On a Mac, double-click [打开远行策划.command](scripts/打开远行策划.command) in the installed skill; you can also ask Codex to open it. The workbench uses the same route, timeline and field-guide board as the public Pages example. Enter a region, trip length and party size, then select a start date or leave it open. The planner panel follows the day you select. Opening the local workbench does not require a Codex chat; its AI requests use your authorized local Codex CLI.
+
+<details>
+<summary>Local studio: start without dates, then review exactly what changed</summary>
+
+![Start a trip](assets/studio-v1-start.png)
+
+![Check a lunch note before accepting the draft](assets/studio-v1-review.png)
+
+</details>
+
+<details>
+<summary>Compatibility, installation options and tested workflows</summary>
+
+Once a trip has dates, the **local studio** adds three tools above the map:
+
+- **Compare plans**: request a slower or fuller alternative for one day or the whole trip. Each request uses one local Codex turn. Switch previews, take just one day if you like, and review before saving.
+- **Check connections**: catch overlaps and early arrival conflicts locally. Only with explicit consent, send walking coordinates for that day to [FOSSGIS](https://routing.openstreetmap.de/about.html), which logs requests. Public transit and queue times are not included.
+- **Review tickets**: see recorded sources, check times and next actions. This is not a live availability feed or a booking service.
+
 > **Cross-agent status:** this skill follows the [Agent Skills format](https://github.com/agentskills/agentskills/blob/main/docs/specification.mdx). Agents that can install a Skill and read/write local files can create a `trip.json` for the same visual workbench. The local bridge supports Codex CLI and now has a Claude Code CLI adapter; protocol and safety tests pass, but a live Claude proposal could not complete because the current account returned insufficient balance. A model provider such as DeepSeek is not itself a skill-capable agent.
 
 ### Choose your path
 
 | Your tool | Install | Workbench path |
 | --- | --- | --- |
-| Codex CLI / App | Use `npx skills` below or the existing manual method | Import/export JSON; Codex CLI can optionally use the automatic local bridge |
+| Codex CLI / App | Use `npx skills` below or the existing manual method | Stay in chat or launch the local planning studio; Pages is a viewer/handoff path |
 | Claude Code | Select Claude Code in `npx skills` | JSON handoff; optional CLI bridge requires working model authorization or balance |
 | OpenCode | Select OpenCode in `npx skills` | Verified: create and revise a local `trip.json`, import it online, and auto-refresh after a save |
 | Kimi Code CLI, Gemini CLI, Cursor, Qwen Code, GitHub Copilot CLI | Select the agent in `npx skills`; invoke the skill using that agent's syntax | Shared-file or JSON handoff is the intended path; these agents have not each been run end-to-end |
@@ -49,28 +98,15 @@ The [Vercel `skills` CLI](https://github.com/vercel-labs/skills/blob/main/README
 npx skills add judefluen-coder/plan-and-maintain-trips --skill plan-and-maintain-trips
 ```
 
-The repository root is the Skill, so `npx skills` may copy the whole repository. For products that import a local ZIP (such as WorkBuddy/CodeBuddy), download the [v0.3.0 slim Skill ZIP](https://github.com/judefluen-coder/plan-and-maintain-trips/releases/download/v0.3.0/plan-and-maintain-trips-skill.zip), or clone the repo and run `python3 scripts/package_skill.py /outside-the-repo/plan-and-maintain-trips.zip` to package it yourself. Ask your agent to use `plan-and-maintain-trips` and create a `trip.json` outside the Skill folder. Invocation syntax varies: Codex uses `$plan-and-maintain-trips`; Kimi Code CLI uses `/skill:plan-and-maintain-trips`.
+Extract the [v1.0 ZIP](https://github.com/judefluen-coder/plan-and-maintain-trips/releases/download/v1.0.0/plan-and-maintain-trips.zip) into a dedicated folder containing `SKILL.md` at its root. With Python 3.10+, double-click `scripts/打开远行策划.command` on Mac or run `python3 scripts/open_studio.py --project ~/TravelPlans/my-trip` from that folder. Keep trips outside the installation. AI planning also requires an authorized Codex CLI.
 
-**On the same computer, use the shared-file workbench:** run `python3 bridge/server.py --provider manual --trip /absolute/path/to/trip.json` from the installed Skill or repository root. Open the private link it prints. Select a day, write a change request, copy it to your skill-enabled agent, and have the agent edit that same `trip.json`. The workbench refreshes its map and schedule after a valid save. This mode does not call a model from the browser or require a programmable agent CLI.
+**Other agents on the same computer: use the shared-file workbench.** run `python3 bridge/server.py --provider manual --trip /absolute/path/to/trip.json` from the installed Skill or repository root. Open the private link it prints. Select a day, write a change request, copy it to your skill-enabled agent, and have the agent edit that same `trip.json`. The workbench refreshes its map and schedule after a valid save. This mode does not call a model from the browser or require a programmable agent CLI.
 
 **Across devices, use JSON handoff:** import the trip into the [workbench](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/). Use the “① 下载交接 JSON” (download handoff JSON) and “② 复制要求给 AI 代理” (copy request for AI agent) buttons, then re-import the agent's updated file. This path does not auto-sync or back up the old file.
 
 Your chosen agent supplies its own model, authorization, and usage allowance. GitHub Pages supplies neither compute nor trip storage. Keep a copy and review hard bookings; shared-file sync does not approve the agent's edits for you. Only Codex CLI and Claude Code CLI have browser-triggered model adapters; other agents do not yet have verified one-click model invocation.
 
-[Open the live workbench](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/) without installing anything. It starts with a redacted [five-day Paris historical case](examples/france-2026/README.md): choose a day on the overview map, then inspect its landmark map and timeline. Tickets, transport, food, and on-the-ground tradeoffs follow the selected day in the field-guide board. Day 2 includes a **browser-only simulated** revision proposal.
-
-<p align="center">
-  <a href="assets/workbench-overview-v2.jpg"><img src="assets/workbench-overview-v2.jpg" alt="Actual Plan &amp; Maintain Trips workbench: five-day Paris overview map and day selection" width="100%"></a>
-</p>
-
-<details>
-<summary>Expand Day 4: landmark map, timeline, and complete field-guide board</summary>
-
-<p align="center"><a href="assets/workbench-day-map-v2.jpg"><img src="assets/workbench-day-map-v2.jpg" alt="Actual Day 4 landmark map linked to its timeline" width="100%"></a></p>
-<p align="center"><a href="assets/workbench-day-board-v2.jpg"><img src="assets/workbench-day-board-v2.jpg" alt="Actual Day 4 route, tickets, transport, food, and contingency board" width="100%"></a></p>
 </details>
-
-<p align="center"><sub>These are screenshots of the working interface, currently in Chinese—not concept art. The Paris trip is an archived 2026 case; map markers are not entrance-level navigation, and ticket labels are not current availability.</sub></p>
 
 ## What else it ships
 
@@ -109,17 +145,9 @@ Supported outputs:
 
 ## From the demo to your own trip
 
-1. **Explore first:** open the [Paris workbench](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/), choose a Day tab or map badge, and inspect the field-guide board. The earlier [fictional Lisbon demo](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/?demo=lisbon) remains available.
-2. **Create your trip:** install the Skill and tell your agent your dates, destinations, preferences, and existing bookings. Have it create your own `trip.json` **outside the Skill directory**. The static website does not yet generate a whole trip from scratch with hosted AI.
-3. **Connect the visual workbench:** any agent can use JSON import. If you use Codex CLI or Claude Code CLI and want browser-triggered proposals, make sure its model authorization or balance works, then run the command below locally. The bridge prints and opens an online workbench link with a temporary pairing secret; click “连接本机” (“Connect locally”) on the page. Do not share the pairing link. If your browser asks to connect to a local service, approve only the page you trust.
+Explore the [Paris example on Pages](https://judefluen-coder.github.io/plan-and-maintain-trips/workbench/), or ask Codex to open a blank travel studio. If you already discussed a trip in chat, ask it to bring that trip into the studio instead. Stay there for follow-ups, review, saving and export. If you prefer chat, there is no need to launch the studio at all.
 
-   ```bash
-   python3 bridge/server.py --trip /absolute/path/to/your/trip.json
-   ```
-
-   Claude Code: `python3 bridge/server.py --provider claude --trip /absolute/path/to/your/trip.json`. Its bridge request includes the bundled Skill guidance and disables built-in and MCP tools; your CLI account pays for the model request.
-
-4. **Review before applying:** select one day and describe a change in natural language. Inspect the map, timeline, warnings, and diff; only your confirmation writes back to `trip.json`, with a `.bak` backup. The current bridge revises one day at a time. Model requests use your selected local CLI and your own quota; GitHub Pages supplies neither model compute nor trip storage. See the [workbench setup and safety guide](web/README.md).
+The launcher needs Python and a working, authorized Codex CLI. For development, run `python3 scripts/open_studio.py --project ~/TravelPlans/france` from the installed skill. Other agents can still use [file handoff or the legacy single-day bridge](web/README.md); those are distinct from Codex's local studio.
 
 For a complete human-readable guide, see the [Paris + French Riviera case](examples/france-2026/README.md), with maps, ticket checklist, transport, food, and hotel-selection logic. For reproducible offline exports, use the fictional [Lisbon → Cascais dataset](examples/lisbon-coast/README.md) and its [live offline-route preview](https://judefluen-coder.github.io/plan-and-maintain-trips/). These examples serve different purposes.
 

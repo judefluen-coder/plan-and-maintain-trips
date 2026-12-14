@@ -24,12 +24,24 @@ jobs:
           python -m compileall -q scripts bridge tests
           python -m unittest discover -s tests -v
           node --check web/app.js
+          node --check web/cut.js
+          node --check web/geo-sheet.js
+          node --check web/studio.js
+          node --check web/studio-editor.js
+          node --test tests/*.test.cjs
           node --check web/poi-icons.js
           node --check web/map-lab.js
+      - name: Test the local studio in Chromium with a simulated planner
+        if: matrix.python-version == '3.11'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/trip-browser" --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/trip-browser/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/trip-browser/node_modules" node tests/browser-smoke.cjs
       - name: Validate the canonical example
         run: |
           python scripts/validate_trip.py assets/trip.example.json --strict
           python scripts/validate_trip.py assets/paris.demo.json --strict
+          python scripts/validate_trip.py assets/kyoto.example.json --strict
       - name: Regenerate example artifacts and detect drift
         run: |
           mkdir -p "$RUNNER_TEMP/trip-output"

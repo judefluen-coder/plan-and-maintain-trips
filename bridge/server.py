@@ -23,6 +23,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "bridge"))
+from booking_rules import is_fixed  # noqa: E402
 from validate_trip import validate  # noqa: E402
 from providers import DEFAULT_BINS, PROVIDER_LABELS, run_claude, run_codex  # noqa: E402
 
@@ -45,21 +46,22 @@ def check_proposed_day(data: dict, date: str, proposed: dict) -> list[str]:
         return ["提案日期与所选日期不一致"]
     if not isinstance(proposed.get("items"), list):
         return ["提案缺少行程项目"]
-    old_items = {item.get("id"): item for item in original.get("items", []) if isinstance(item, dict)}
-    new_items = {item.get("id"): item for item in proposed["items"] if isinstance(item, dict)}
-    hard_ids = {anchor.get("id") for anchor in data.get("anchors", []) if anchor.get("date") == date and anchor.get("rigidity") == "hard"}
+    anchors = {a["id"]: a for a in data.get("anchors", [])}
+    bookings = {b["id"]: b for b in data.get("bookings", [])}
+    hard_ids = {i for i, anchor in anchors.items() if anchor.get("date") == date and anchor.get("rigidity") == "hard"}
+    hard_ids.update(i for i in original.get("anchor_ids", []) if i in anchors and is_fixed(anchors[i], {}, bookings))
     anchor_refs = proposed.get("anchor_ids", [])
-    if not isinstance(anchor_refs, list) or not hard_ids.issubset(set(anchor_refs)):
+    if not isinstance(anchor_refs, list) or not all(i in anchor_refs for i in hard_ids):
         errors.append("硬预约引用不得从当天移除")
-    for item_id, item in old_items.items():
-        if item.get("rigidity") != "hard" and item.get("anchor_id") not in hard_ids:
+    # Compare full records one-for-one, including legacy entries without IDs.
+    unmatched = list(proposed["items"])
+    for item in original.get("items", []):
+        if not isinstance(item, dict) or not is_fixed(item, anchors, bookings):
             continue
-        replacement = new_items.get(item_id)
-        if replacement is None:
-            errors.append(f"硬预约项目 {item_id} 不得删除")
-            continue
-        if item != replacement:
-            errors.append(f"硬预约项目 {item_id} 不得变更")
+        if item not in unmatched:
+            errors.append(f"硬预约项目 {item.get('name') or item.get('id')} 不得删除或变更")
+        else:
+            unmatched.remove(item)
     candidate = copy.deepcopy(data)
     candidate["days"] = [proposed if day.get("date") == date else day for day in data["days"]]
     findings, _ = validate(candidate)

@@ -62,6 +62,11 @@ Treat `end_date` as checkout day. `nights` must equal the date difference. Adjac
 
 ## Anchors
 
+For a required or deliberately chosen early arrival, put `arrival_buffer_minutes` (nonnegative integer)
+on the destination activity, anchor, or booking, in that order of precedence. Do not invent venue rules.
+Use `mode_from_previous` on activities for transfers, e.g. `walk`, `metro`, `rail` or `taxi`.
+Unspecified transfers are only evaluated as possible walks, never as confirmed transit times.
+
 Use anchors for anything that structures a day:
 
 ```json
@@ -95,6 +100,13 @@ Use exactly one of:
 - `unknown`: temporary research state; forbidden in final delivery.
 
 Each booking should include `source_url`, `checked_at`, `next_check_at`, `price`, `price_basis`, and `fallback` when applicable.
+
+A `booked` record protects its linked activities even when the anchor is not hard. Link directly via
+`booking_id` or through `anchor_id`. Keep `intended_date` and `intended_time` on the ticket; an earlier
+arrival is fine if the activity spans the entry slot. For a multi-day pass use inclusive ISO dates
+`valid_from` and `valid_until` (start defaults to `intended_date`). Do not infer a multi-day pass
+from an ordinary timed ticket. A proposed switch to `booked` requires the traveler's confirmation.
+On a planning checklist, use the same `booking_id` to avoid matching a ticket by its display name.
 
 ## Days
 

@@ -1,0 +1,86 @@
+{
+  "kiyomizu": {
+    "file": "kiyomizu.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera%2C_Kyoto%2C_November_2016_-02.jpg",
+    "credit": "Martin Falbisoner · CC BY-SA 4.0",
+    "title": "清水寺",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Kiyomizu-dera%2C_Kyoto%2C_November_2016_-02.jpg/960px-Kiyomizu-dera%2C_Kyoto%2C_November_2016_-02.jpg"
+  },
+  "sannenzaka": {
+    "file": "sannenzaka.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Stone_stairway_Kiyomizu-dera.JPG",
+    "credit": "Tomomarusan · CC BY 2.5",
+    "title": "産寧坂",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Stone_stairway_Kiyomizu-dera.JPG/960px-Stone_stairway_Kiyomizu-dera.JPG"
+  },
+  "yasaka": {
+    "file": "yasaka.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:JP-Kyoto-yasaka.JPG",
+    "credit": "User: Bgabel at wikivoyage shared · CC BY-SA 3.0",
+    "title": "八坂神社",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/JP-Kyoto-yasaka.JPG/960px-JP-Kyoto-yasaka.JPG"
+  },
+  "tenryuji": {
+    "file": "tenryuji.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Tenryuji_Kyoto.jpg",
+    "credit": "osakaosaka · CC BY-SA 3.0",
+    "title": "天龍寺",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Tenryuji_Kyoto.jpg/960px-Tenryuji_Kyoto.jpg"
+  },
+  "nonomiya": {
+    "file": "nonomiya.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Nonomiya-jinja_torii.jpeg",
+    "credit": "nnh · Public domain",
+    "title": "野宮神社",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Nonomiya-jinja_torii.jpeg/960px-Nonomiya-jinja_torii.jpeg"
+  },
+  "mikane": {
+    "file": "mikane.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Mikane_jinja.jpg",
+    "credit": "Kumano3 · Public domain",
+    "title": "御金神社",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Mikane_jinja.jpg/960px-Mikane_jinja.jpg"
+  },
+  "fushimi-inari": {
+    "file": "fushimi-inari.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Fushimiinari-taisha%2C_gehaiden-1.jpg",
+    "credit": "Saigen Jiro · CC0 1.0",
+    "title": "伏見稲荷大社",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Fushimiinari-taisha%2C_gehaiden-1.jpg/960px-Fushimiinari-taisha%2C_gehaiden-1.jpg"
+  },
+  "inari-station": {
+    "file": "inari-station.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Inari_Station_2018.jpg",
+    "credit": "切干大根 · CC BY-SA 4.0",
+    "title": "稲荷駅",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Inari_Station_2018.jpg/960px-Inari_Station_2018.jpg"
+  },
+  "tofukuji-station": {
+    "file": "tofukuji-station.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Tofukuji_station_20160822.JPG",
+    "credit": "L26 · CC BY-SA 3.0",
+    "title": "東福寺駅",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Tofukuji_station_20160822.JPG/960px-Tofukuji_station_20160822.JPG"
+  },
+  "tofukuji": {
+    "file": "tofukuji.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:TofukujiHondo.jpg",
+    "credit": "PlusMinus · CC BY-SA 3.0",
+    "title": "東福寺",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/TofukujiHondo.jpg/960px-TofukujiHondo.jpg"
+  },
+  "higashi-honganji": {
+    "file": "higashi-honganji.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:170216_Higashi_Honganji_Kyoto_Japan01s4.jpg",
+    "credit": "Photo by 663highland · CC BY-SA 4.0",
+    "title": "東本願寺",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/170216_Higashi_Honganji_Kyoto_Japan01s4.jpg/960px-170216_Higashi_Honganji_Kyoto_Japan01s4.jpg"
+  },
+  "kyoto-station": {
+    "file": "kyoto-station.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Kyoto-STA_Central.jpg",
+    "credit": "MaedaAkihiko · CC0 1.0",
+    "title": "京都駅",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Kyoto-STA_Central.jpg/960px-Kyoto-STA_Central.jpg"
+  }
+}

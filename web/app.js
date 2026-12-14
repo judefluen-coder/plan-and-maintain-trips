@@ -18,9 +18,11 @@ const DEMO_LABELS = {
   bookable: "可预约", walk_in: "现场前往", needs_recheck: "历史待复核"
 };
 const $ = (id) => document.getElementById(id);
+const studioEmbed = window.parent !== window && new URLSearchParams(location.search).get("studio") === "1";
+const studioOrigin = new URL(document.baseURI).origin;
 const state = { data: null, source: "demo", selectedDate: null, selectedItem: null, map: null, mapReady: false, markers: [], bridge: null, candidate: null, providerLabel: null, canPropose: false, tripPath: null, version: null, syncError: null, externalUpdate: false, proposal: null, busy: false };
 function label(value) { return state.data?.trip?.demo ? DEMO_LABELS[value] || value : value; }
-function isHistoricalDemo() { return state.source === "demo" && state.data?.trip?.demo_kind === "historical"; }
+function isHistoricalDemo() { return state.data?.trip?.demo_kind === "historical"; }
 function itemTime(item) { return item.start ? `${item.start}${item.end ? ` — ${item.end}` : ""}` : item.time_text || "时间待补"; }
 
 function toast(message) {
@@ -32,12 +34,15 @@ function toast(message) {
 }
 
 function dateLabel(value) {
+  if (state.data?.undated || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "日期待定";
   const date = new Date(`${value}T12:00:00`);
+  if (!Number.isFinite(date.getTime())) return "日期待定";
   return new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric" }).format(date);
 }
 
 function items(day) {
-  return (day?.items || []).map((item, index) => typeof item === "string" ? { id: `legacy-${index}`, name: item } : item);
+  return (day?.items || []).map((item, index) => typeof item === "string" ? {id:studioEmbed ? index : `legacy-${index}`,name:item} :
+    studioEmbed && !item.id ? {...item,id:index} : item);
 }
 
 function dayColor(index) { return COLORS[index % COLORS.length]; }
@@ -59,21 +64,79 @@ function renderHeader() {
   const trip = state.data.trip || {};
   $("trip-title").textContent = trip.title || "未命名旅程";
   $("trip-meta").textContent = `${trip.start_date || "日期待补"} — ${trip.end_date || "日期待补"}  ·  ${state.data.days.length} 天  ·  ${trip.travelers || "?"} 人`;
-  $("data-badge").textContent = state.source === "demo" ? (isHistoricalDemo() ? "历史案例回放" : "虚构示例") : state.source === "bridge" ? "本地真实行程" : "浏览器导入";
+  $("data-badge").textContent = isHistoricalDemo() ? "历史案例回放" : state.source === "demo" ? "虚构示例" : state.source === "bridge" ? "本地行程" : "浏览器导入";
+  const demo = state.source === "demo";
+  if (state.source==="example") $("data-badge").textContent="示例旅程";
+  $("save-example").hidden=state.source!=="example";
+  if (window.TripCut) $("cut-open").hidden = studioEmbed || !state.data.days.length;
+  $("try-demo").hidden = !demo || !isHistoricalDemo() || !state.data.days[1];
   const connected = state.source === "bridge";
   $("connect-button").classList.toggle("connected", connected);
   $("connection-label").textContent = connected ? `已连接 ${state.providerLabel || "本机代理"}` : "连接本机";
-  if (state.proposal) setStatus("正在预览修改提案；地图与日程只是预览，尚未写入 trip.json。", "查看提案");
+  if (state.proposal) setStatus("正在预览修改提案，确认后才会替换原行程。", "查看提案");
   else if (state.externalUpdate) setStatus("本机代理已修改行程，地图与日程已同步；请核对固定预约、票务和路线变化。", "查看行程");
   else if (connected) setStatus(state.canPropose ? `已连接 ${state.providerLabel || "本机代理"}。网页操作会先生成提案，只有确认后才修改本地 trip.json。` : "已连接本机行程文件。让装有 Skill 的代理保存 trip.json，工作台会自动刷新。", "连接说明");
   else if (state.source === "import") setStatus("当前行程只在浏览器标签页中。可复制修改要求交给已安装 Skill 的代理，完成后重新导入。", "使用说明");
-  else setStatus(isHistoricalDemo() ? "这是已过去的巴黎攻略脱敏回放，不代表已出票或当前可订。Day 2 可体验模拟修改。" : "你正在浏览虚构示例。可导入代理生成的行程；Day 2 可体验模拟修改。", "了解使用方式");
-  $("generate-button").hidden = connected && !state.canPropose;
-  $("generator-note").textContent = connected ? (state.canPropose ? `当前由 ${state.providerLabel || "本机代理"} 生成真实提案。` : "复制要求给已安装 Skill 的本机代理；它保存同一份 trip.json 后，地图与日程会自动刷新。") : "其他代理：下载当前 JSON、复制要求交给已安装 Skill 的代理，完成后重新导入；浏览器不调用模型。";
+  else if (state.source === "example") setStatus("选择一天，进入剪辑台对比行程。示例只在本页试改；可下载行程，交给本机工作台继续规划。","如何继续");
+  else if (state.candidate) setStatus("检测到本机工作台链接，请连接后查看你的行程。", "连接本机");
+  else setStatus(isHistoricalDemo() ? "巴黎历史案例，不代表当前票况。试着让第 2 天轻松一点，保留 13:00 的奥赛。" : "你正在浏览虚构示例。可在 Day 2 体验模拟修改。", "了解使用方式");
+  $("generate-button").hidden = !demo && !state.canPropose;
+  $("generate-button").firstChild.textContent = demo ? "预览示例调整 " : "生成修改提案 ";
+  $("handoff-download").hidden = demo;
+  $("handoff-button").hidden = demo;
+  $("rain-suggestion").hidden = demo;
+  $("generator-note").textContent = demo ? "仅模拟 Day 2 放松节奏的固定示例，不会调用模型或修改真实行程。" :
+    connected ? (state.canPropose ? `当前由 ${state.providerLabel || "本机代理"} 生成真实提案。` : "复制要求给已安装 Skill 的本机代理；它保存同一份 trip.json 后，地图与日程会自动刷新。") : "下载当前 JSON、复制要求交给已安装 Skill 的代理，完成后重新导入；浏览器不调用模型。";
 }
 
+// Keep drag data inside this frame. A drop only opens a reviewable placement form.
+let draggedStop=null;
+function dragSource(button,date,index,item) {
+  if(!studioEmbed || state.preview || state.data?.undated || item.anchor_id || item.booking_id || item.rigidity==="hard") return;
+  button.draggable=true;
+  button.title="拖至另一站调整顺序，或拖至日期标签跨天移动。也可点「编辑」。";
+  button.addEventListener("dragstart",event=>{
+    draggedStop={date,index};
+    event.dataTransfer.effectAllowed="move";
+    event.dataTransfer.setData("text/plain","trip-stop");
+  });
+  button.addEventListener("dragend",()=>{
+    draggedStop=null;
+    document.querySelectorAll(".drop-stop").forEach(n=>n.classList.remove("drop-stop"));
+  });
+}
+function dragTarget(button,date,index) {
+  if(!studioEmbed) return;
+  const accepts=()=>draggedStop && !state.preview &&
+    (draggedStop.date!==date || (index!=null && index!==draggedStop.index));
+  button.addEventListener("dragover",event=>{
+    if(!accepts()) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect="move";
+    button.classList.add("drop-stop");
+  });
+  button.addEventListener("dragleave",()=>button.classList.remove("drop-stop"));
+  button.addEventListener("drop",event=>{
+    if(!accepts()) return;
+    event.preventDefault();
+    button.classList.remove("drop-stop");
+    const move={target_date:date,target_index:index ?? items(dayAt(state.data,date)).length};
+    parent.postMessage({type:"atlas-move",...draggedStop,move},studioOrigin);
+    draggedStop=null;
+  });
+}
 function renderTabs(data) {
   const root = $("day-tabs");
+  // Preserve the focused tab and the scrolled strip as the map/timeline re-render.
+  if (root.children?.length === data.days.length + 1 &&
+      data.days.every((day,i) => root.children[i+1].dataset.date === day.date)) {
+    Array.from(root.children).forEach((tab,i) => {
+      const active = i ? state.selectedDate === data.days[i-1].date : !state.selectedDate;
+      tab.classList.toggle("active",active);
+      tab.setAttribute("aria-selected",String(active));
+    });
+    return;
+  }
   root.replaceChildren();
   const overview = document.createElement("button");
   overview.type = "button";
@@ -87,6 +150,7 @@ function renderTabs(data) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = `day-tab${state.selectedDate === day.date ? " active" : ""}`;
+    button.dataset.date = day.date;
     button.style.setProperty("--day-color", dayColor(index));
     button.setAttribute("role", "tab");
     button.setAttribute("aria-selected", String(state.selectedDate === day.date));
@@ -97,14 +161,49 @@ function renderTabs(data) {
     const small = document.createElement("small");
     small.textContent = dateLabel(day.date);
     button.append(number, dot, small);
+    dragTarget(button,day.date);
     button.addEventListener("click", () => selectDay(day.date));
     root.append(button);
   });
 }
 
+function anchorFor(item, data) {
+  return item.anchor_id && data.anchors?.find(anchor => anchor.id === item.anchor_id);
+}
+
 function bookingFor(item, data) {
-  if (!item.booking_id) return null;
-  return data.bookings?.find((booking) => booking.id === item.booking_id) || null;
+  const id = item.booking_id || anchorFor(item, data)?.booking_id;
+  return id && data.bookings?.find(booking => booking.id === id);
+}
+
+function fixedLabel(item, data) {
+  if (!isHistoricalDemo() && bookingFor(item, data)?.status === "booked") return "已预约";
+  return item.rigidity === "hard" || anchorFor(item, data)?.rigidity === "hard" ? "固定安排" : "";
+}
+
+function fixedStops(data, day) {
+  const stops = items(day).filter(item => fixedLabel(item, data));
+  const names = stops.map(item => label(item.name));
+  const represented = new Set(stops.map(item => item.anchor_id));
+  for (const anchor of data.anchors || []) {
+    if (anchor.rigidity === "hard" && !represented.has(anchor.id) &&
+        (anchor.date === day.date || day.anchor_ids?.includes(anchor.id))) {
+      names.push(label(anchor.name || anchor.title || anchor.id));
+    }
+  }
+  return names;
+}
+
+const BOOKING_STATUS = {
+  bookable: "可预约，尚未预订", not_released: "未开售", date_not_in_system: "日期尚未显示",
+  sold_out: "已售罄", walk_in: "现场前往", same_day: "当天放票", booked: "已预约",
+  needs_recheck: "待复核", unknown: "待核实"
+};
+function ticketStatus(entry) {
+  if (isHistoricalDemo()) return "历史待复核";
+  if (["bookable", "not_released", "date_not_in_system", "sold_out"].includes(entry.status)
+      && (!entry.checked_at || !/^https?:\/\//i.test(entry.url))) return "待复核";
+  return Object.hasOwn(BOOKING_STATUS, entry.status) ? BOOKING_STATUS[entry.status] : "待核实";
 }
 
 function safeExternalLink(url, labelText) {
@@ -128,7 +227,7 @@ function renderOverview(data) {
   $("day-panel").hidden = true;
   $("stat-days").textContent = data.days.length;
   $("stat-stops").textContent = data.days.reduce((sum, day) => sum + items(day).filter(point).length, 0);
-  $("stat-anchors").textContent = (data.anchors || []).filter((anchor) => anchor.rigidity === "hard").length;
+  $("stat-anchors").textContent = data.undated ? '—' : data.days.reduce((sum, day) => sum + fixedStops(data, day).length, 0);
   const root = $("overview-days");
   root.replaceChildren();
   data.days.forEach((day, index) => {
@@ -153,6 +252,7 @@ function renderDay(data, day) {
   $("detail-kicker").textContent = `DAY ${String(index + 1).padStart(2, "0")} / ${dateLabel(day.date)}`;
   $("detail-title").textContent = label(day.title || day.outcome || `${day.base || "旅程"}的一天`);
   $("detail-subtitle").textContent = label(day.outcome || day.primary_outcome || "按时间顺序查看当天安排。");
+  if(studioEmbed && !state.preview && !data.undated) $("detail-subtitle").textContent+=" 可拖动站点到另一站或日期，也可点「编辑」。";
   $("overview-panel").hidden = true;
   $("day-panel").hidden = false;
   $("day-base").textContent = label(day.base || "地点待补");
@@ -160,7 +260,7 @@ function renderDay(data, day) {
   const root = $("timeline");
   root.replaceChildren();
   const entries = items(day);
-  entries.forEach((item) => {
+  entries.forEach((item, stopIndex) => {
     const row = document.createElement("li");
     row.style.setProperty("--day-color", dayColor(index));
     const button = document.createElement("button");
@@ -169,19 +269,35 @@ function renderDay(data, day) {
     const icon = document.createElement("span"); icon.className = "stop-icon"; icon.innerHTML = POI_ICONS[poiIconKey(item)];
     const time = document.createElement("span"); time.className = "stop-time"; time.textContent = itemTime(item);
     const title = document.createElement("strong"); title.textContent = label(item.name || "未命名项目");
-    if (item.rigidity === "hard" || item.anchor_id && (data.anchors || []).some((anchor) => anchor.id === item.anchor_id && anchor.rigidity === "hard")) {
-      const lock = document.createElement("span"); lock.className = "lock"; lock.textContent = "🔒 固定"; title.append(lock);
-    }
+    const fixed = fixedLabel(item, data);
+    if (fixed) title.append(boardNode("span", "lock", "🔒 " + fixed));
     const note = document.createElement("small"); note.textContent = item.note || (point(item) ? "点击地图可查看位置" : "位置未核实 / 不显示地图点");
     button.append(icon, time, title, note);
     button.addEventListener("click", () => { state.selectedItem = item.id; render(); focusItem(item); });
-    row.append(button); root.append(row);
+    row.append(button);
+    const leg = state.walking?.[day.date]?.legs[stopIndex];
+    if (leg?.minutes != null) {
+      const risk = leg.status === "short" || leg.status === "overlap";
+      row.append(boardNode("small",risk ? "walk-leg tight" : "walk-leg",
+        "步行至下一站 · "+leg.minutes+" 分钟 / "+leg.distance_m+" 米"+(leg.gap_minutes==null ? "" : " · "+leg.reason)));
+    }
+    if (studioEmbed && !data.undated && !state.preview) {
+      const edit = boardNode("button","edit-timeline","编辑");
+      edit.type = "button";
+      edit.setAttribute("aria-label","编辑第 " + (stopIndex+1) + " 项：" + item.name);
+      edit.addEventListener("click", () => parent.postMessage({type:"atlas-edit",date:day.date,index:stopIndex},studioOrigin));
+      row.classList.add("editable-stop"); row.append(edit);
+      dragSource(button,day.date,stopIndex,item);
+      dragTarget(button,day.date,stopIndex);
+    }
+    root.append(row);
   });
-  const bookings = (data.bookings || []).filter((booking) => booking.intended_date === day.date);
+  const bookings = ticketEntries(data, day);
   const bookingBox = $("booking-box"); bookingBox.replaceChildren();
+  bookingBox.hidden = !!data.undated;
   const caption = document.createElement("b"); caption.textContent = "预约与票务"; bookingBox.append(caption);
   const detail = document.createElement("span");
-  detail.textContent = bookings.length ? bookings.map((booking) => `${label(booking.item || booking.id)} · ${label(booking.status || "待核实")}`).join("；") : "没有已记录的预约；这不代表所有地点都无需预约。";
+  detail.textContent = bookings.length ? bookings.map(entry => [entry.time, label(entry.name), ticketStatus(entry)].filter(Boolean).join(" · ")).join("；") : "没有已记录的预约；这不代表所有地点都无需预约。";
   bookingBox.append(detail);
   $("fallback-box").hidden = !day.weather_fallback;
   $("fallback-box").textContent = day.weather_fallback ? `雨天或中断：${label(day.weather_fallback)}` : "";
@@ -196,19 +312,39 @@ function boardNode(tag, className, value) {
 }
 
 function ticketEntries(data, day = null) {
-  if (data.planning_checklist?.length) return day ? data.planning_checklist.filter((entry) => entry.date === day.date) : data.planning_checklist;
-  const bookings = data.bookings || [];
-  return (day ? bookings.filter((entry) => entry.intended_date === day.date) : bookings).map((entry) => ({
-    name: entry.item || entry.id, date: entry.intended_date, action: entry.note || (entry.status === "walk_in" ? "现场前往；请核对营业情况。" : "请核对票面与官方入口。"),
-    url: entry.source_url, status: entry.status
-  }));
+  // Keep checklist instructions, but let the booking own its date, time and status.
+  const entries = (data.planning_checklist || []).filter(Boolean).map(task =>
+    typeof task === "string" ? { name: task } : { ...task });
+  const linkedDates = new Map();
+  for (const route of data.days || []) {
+    for (const item of items(route)) {
+      const id = item.booking_id || anchorFor(item, data)?.booking_id;
+      if (id && !linkedDates.has(id)) linkedDates.set(id, route.date);
+    }
+  }
+  for (const booking of data.bookings || []) {
+    const date = booking.intended_date || linkedDates.get(booking.id);
+    let entry = booking.id && entries.find(task => (task.booking_id || task.id) === booking.id);
+    if (!entry && date && booking.item) {
+      entry = entries.find(task => !task.id && !task.booking_id && task.date === date && task.name === booking.item);
+    }
+    if (!entry) { entry = {}; entries.push(entry); }
+    Object.assign(entry, {
+      booking_id: booking.id, name: booking.item || entry.name || booking.id,
+      date: date || entry.date, time: booking.intended_time || entry.time,
+      url: booking.source_url || entry.url, status: booking.status, checked_at: booking.checked_at,
+      action: entry.action || booking.note || (booking.status === "walk_in" ? "现场前往；请核对营业情况。" : "请核对票面与官方入口。")
+    });
+  }
+  return day ? entries.filter(entry => entry.date === day.date) : entries;
 }
 
 function ticketCard(entry) {
   const card = boardNode("article", "board-ticket");
   const top = boardNode("div", "ticket-top");
-  top.append(boardNode("span", "ticket-date", entry.date ? dateLabel(entry.date) : entry.when || "待确认"));
-  top.append(boardNode("span", "ticket-status", isHistoricalDemo() ? "历史待复核" : label(entry.status || "待核实")));
+  const when = entry.date ? dateLabel(entry.date) : entry.when || "待确认";
+  top.append(boardNode("span", "ticket-date", [when, entry.time].filter(Boolean).join(" · ")));
+  top.append(boardNode("span", "ticket-status", ticketStatus(entry)));
   card.append(top, boardNode("h4", "", label(entry.name || "未命名项目")), boardNode("p", "", label(entry.action || "请核对官方入口。")));
   const link = safeExternalLink(entry.url, "查看官方入口"); if (link) card.append(link);
   return card;
@@ -216,8 +352,9 @@ function ticketCard(entry) {
 
 function renderBoardOverview(data) {
   $("board-title").textContent = "全程规划画布";
-  $("board-subtitle").textContent = "先看五天的路线节奏，再看需要逐项核对的票务与交通。";
-  $("board-context").textContent = `${data.days.length} 天 · ${ticketEntries(data).length} 项待办`;
+  $("board-subtitle").textContent = "先看逐日路线，再核对票务与交通。";
+  const entries = ticketEntries(data);
+  $("board-context").textContent = data.undated ? `${data.days.length} 天 · 日期待定` : `${data.days.length} 天 · ${entries.length} 项票务与待办`;
   const root = $("board-content"); root.replaceChildren();
   const header = boardNode("div", "board-section-heading");
   header.append(boardNode("span", "", "01 / 每日路线"), boardNode("small", "", "点击日卡，同步进入地图与当天执行看板"));
@@ -233,13 +370,12 @@ function renderBoardOverview(data) {
     const titleSource = day.title || day.outcome || day.base;
     const outcome = boardNode("p", "", description && label(description) !== label(titleSource) ? label(description) : "点击查看地图、时间轴与当天执行看板。");
     const foot = boardNode("div", "board-day-foot");
-    foot.append(boardNode("span", "", `${items(day).length} 项安排 · ${day.pace === "high" ? "偏高强度" : day.pace === "low" ? "轻松" : "中等节奏"}`), boardNode("span", "", "↗"));
+    foot.append(boardNode("span", "", `${items(day).length} 项安排 · ${day.pace === "high" ? "偏高强度" : day.pace === "low" ? "轻松" : day.pace ? "中等节奏" : "节奏待定"}`), boardNode("span", "", "↗"));
     card.append(top, title, outcome, foot);
     card.addEventListener("click", () => { selectDay(day.date); $("workspace").scrollIntoView({ behavior: "smooth", block: "start" }); });
     strip.append(card);
   });
   root.append(strip);
-  const entries = ticketEntries(data);
   if (!entries.length) return;
   const bookingHead = boardNode("div", "board-section-heading booking-heading");
   bookingHead.append(boardNode("span", "", "02 / 订票与复核节点"), boardNode("small", "", isHistoricalDemo() ? "历史计划，不代表已经出票或现在可订" : "以下状态以行程数据为准"));
@@ -262,14 +398,15 @@ function renderBoardDay(data, day) {
     const meta = boardNode("span", "board-flow-meta", `${String(stopIndex + 1).padStart(2, "0")}  ·  ${itemTime(item)}`);
     const title = boardNode("strong", "", label(item.name || "未命名项目"));
     card.append(glyph, meta, title);
-    if (item.rigidity === "hard") card.append(boardNode("small", "board-flow-hard", "固定安排"));
+    const fixed = fixedLabel(item, data);
+    if (fixed) card.append(boardNode("small", "board-flow-hard", fixed));
     card.addEventListener("click", () => { state.selectedItem = item.id; render(); focusItem(item); if (point(item)) $("map-frame").scrollIntoView({ behavior: "smooth", block: "center" }); });
     flow.append(card);
   });
   root.append(flowHead, flow);
-  const anchors = (data.anchors || []).filter((anchor) => day.anchor_ids?.includes(anchor.id));
+  const fixed = fixedStops(data, day);
   const decision = boardNode("div", "board-decision-strip");
-  [["必须保护", anchors.length ? anchors.map((anchor) => label(anchor.name || anchor.title || anchor.id)).join(" · ") : label(day.primary_outcome || "当天主线")], ["先删什么", label(day.first_cut || "尚未指定")], ["雨天 / 中断", label(day.weather_fallback || "尚未指定")]].forEach(([title, copy], i) => {
+  [[fixed.length ? "必须保护" : "当天主线", fixed.length ? fixed.join(" · ") : label(day.primary_outcome || day.outcome || "尚未指定")], ["先删什么", label(day.first_cut || "尚未指定")], ["雨天 / 中断", label(day.weather_fallback || "尚未指定")]].forEach(([title, copy], i) => {
     const item = boardNode("div", `board-decision decision-${i + 1}`);
     item.append(boardNode("span", "", title), boardNode("strong", "", copy)); decision.append(item);
   });
@@ -310,9 +447,17 @@ function renderLegend(data) {
 
 function renderMapEmpty(data) {
   const day = state.selectedDate ? dayAt(data, state.selectedDate) : null;
-  const empty = day && !items(day).some(point);
+  $("day-cut").hidden = !window.TripCut || !day || data.undated || !!state.proposal;
+  const empty = !studioEmbed && day && !items(day).some(point);
   $("map-empty").hidden = !empty;
   $("map-frame").classList.toggle("has-empty", Boolean(empty));
+  if (!empty && (!state.mapReady || studioEmbed)) {
+    renderStudioSchematic(data,day);
+    return;
+  }
+  pinObserver?.disconnect();
+  $("map-fallback").hidden = true;
+  $("map-frame").classList.remove("schematic-mode");
   if (!empty) return;
   const index = data.days.indexOf(day) + 1;
   $("map-empty-kicker").textContent = `DAY ${String(index).padStart(2, "0")} / ${label(day.base || "地点待补")}`;
@@ -326,6 +471,164 @@ function renderMapEmpty(data) {
   });
 }
 
+function appendPin(element, item, index) {
+  const emblem = boardNode("span", "map-pin-emblem");
+  emblem.innerHTML = POI_ICONS[poiIconKey(item)];
+  const number = boardNode("span", "map-pin-number", String(index + 1).padStart(2, "0"));
+  element.append(emblem, number, boardNode("span", "map-pin-label", label(item.name)));
+}
+
+// Keep the route fixed. Try a few neighbouring slots for the buttons only.
+function spreadPins(points, width, height, diameter) {
+  const placed = [], gap = diameter + 10;
+  const offsets = [[0,0]];
+  for (const r of [1,2]) offsets.push([-r,0],[r,0],[0,r],[0,-r],[-r,r],[r,r],[-r,-r],[r,-r]);
+  for (const [x,y] of points) {
+    const left = x * width / 100, top = y * height / 60;
+    const offset = offsets.find(([dx,dy]) => {
+      const u = left + dx * gap, v = top + dy * gap;
+      return u >= diameter/2 && u <= width-diameter/2 && v >= diameter/2 && v <= height-diameter/2 &&
+        !placed.some(([px,py]) => Math.abs(px-u) < gap-.01 && Math.abs(py-v) < gap-.01);
+    }) || [0,0];
+    placed.push([left + offset[0] * gap, top + offset[1] * gap]);
+  }
+  return placed;
+}
+
+// Route geometry is scoped to one preview and supplied only by the paired host.
+// A dashed link across unlocated activities is an order hint, never a walking path.
+function routeSegments(day) {
+  const stops = items(day).map((item,index)=>({item,index})).filter(s=>point(s.item));
+  if (stops.length < 2) return [];
+  if (!state.walking?.[day.date]?.legs.some(leg=>leg.geometry)) {
+    return [{walk:false,coordinates:stops.map(s=>[s.item.lon,s.item.lat])}];
+  }
+  return stops.slice(1).map((end,i)=>{
+    const start = stops[i], leg = state.walking?.[day.date]?.legs[start.index];
+    const path = leg?.to_index===end.index && leg?.geometry?.coordinates;
+    return {walk:!!path, coordinates:path || [start,end].map(s=>[s.item.lon,s.item.lat])};
+  });
+}
+
+let pinObserver;
+// An offline map built only from the itinerary; no map scripts, fonts or tiles needed.
+// Without coordinates we show the real day/stop order instead of inventing positions.
+function renderStudioSchematic(data, selectedDay) {
+  pinObserver?.disconnect();
+  const root = $("map-fallback"), days = selectedDay ? [selectedDay] : data.days;
+  const routes = days.map(day => ({day, index:data.days.indexOf(day), stops:items(day).map((item,index) => ({item,index})).filter(s => point(s.item))}));
+  const located = routes.flatMap(r => r.stops), show = !state.mapReady || !located.length;
+  root.hidden = !show; $("map-frame").classList.toggle("schematic-mode",show);
+  if (!show) return;
+  root.classList.add("studio-schematic"); root.replaceChildren();
+  const heading = studioEmbed ? "本机路线示意 · 北 ↑" : "路线示意 · 北 ↑";
+  root.append(boardNode("strong","schematic-heading",located.length ? heading : "路线顺序 · 尚无已定位站点"));
+  if (!located.length) {
+    const list = boardNode("div","route-sequence");
+    (selectedDay ? items(selectedDay) : days).forEach((entry,i) => {
+      const b = boardNode("button","sequence-entry"); b.type = "button";
+      b.append(boardNode("b","","" + (i+1)),boardNode("span","",label(selectedDay ? entry.name : entry.title || entry.primary_outcome || entry.base || ("Day " + (i+1)))));
+      if (selectedDay && state.selectedItem === entry.id) b.setAttribute("aria-pressed","true");
+      b.addEventListener("click", () => { if (!selectedDay) selectDay(entry.date); else { state.selectedItem = entry.id; render(); } });
+      list.append(b);
+    });
+    root.append(list,boardNode("small","schematic-note","这是按顺序排列的行程，不代表地点的地理位置。"));
+    return;
+  }
+  const plot = boardNode("div","schematic-plot"), ns = "http://www.w3.org/2000/svg";
+  const lines = document.createElementNS(ns,"svg"); lines.setAttribute("viewBox","0 0 100 60"); lines.setAttribute("preserveAspectRatio","none"); lines.setAttribute("aria-hidden","true");
+  plot.append(lines);
+  const baseLon = located[0].item.lon, dx = item => ((item.lon-baseLon+540)%360)-180;
+  let xmin = 0, xmax = 0, ymin = located[0].item.lat, ymax = ymin;
+  for (const route of routes) {
+    route.parts = routeSegments(route.day);
+    const extend = item => {
+      xmin = Math.min(xmin,dx(item)); xmax = Math.max(xmax,dx(item));
+      ymin = Math.min(ymin,item.lat); ymax = Math.max(ymax,item.lat);
+    };
+    route.stops.forEach(s=>extend(s.item));
+    route.parts.forEach(p=>p.coordinates.forEach(([lon,lat])=>extend({lon,lat})));
+  }
+  const cos = Math.max(.05,Math.cos((ymin+ymax)*Math.PI/360)), scale = Math.max((xmax-xmin)*cos/80,(ymax-ymin)/44,1e-8);
+  const sheet=selectedDay ? data.days.indexOf(selectedDay)+1 : 0;
+  const box=state.pack?.maps?.[sheet];
+  if(box) {
+    const image=boardNode("img","atlas-base");
+    image.src=state.pack.base+sheet+".webp"; image.alt="";
+    plot.prepend(image);
+    plot.classList.add("offline-sheet");
+  }
+  const xy = item => {
+    if (box) {
+      const [p]=window.TripCut.mapPoints([item],box);
+      return [p.x,p.y*.6];
+    }
+    return [50+(dx(item)-(xmin+xmax)/2)*cos/scale,30+((ymin+ymax)/2-item.lat)/scale];
+  };
+  const pins = [];
+  routes.forEach(({day,index,stops,parts}) => {
+    for (const part of parts) {
+      const line = document.createElementNS(ns,"polyline");
+      line.setAttribute("points",part.coordinates.map(([lon,lat])=>xy({lon,lat}).join(",")).join(" "));
+      if (part.walk) line.setAttribute("stroke-dasharray","none");
+      line.setAttribute("stroke",dayColor(index)); line.setAttribute("vector-effect","non-scaling-stroke"); lines.append(line);
+    }
+    (selectedDay ? stops : stops.slice(0,1)).forEach(({item,index:stopIndex}) => {
+      const [x,y] = xy(item), b = boardNode("button","schematic-stop"); b.type = "button";
+      if (selectedDay) {
+        b.classList.add("schematic-poi");
+        b.setAttribute("aria-pressed", String(state.selectedItem === item.id));
+        appendPin(b, item, stopIndex);
+        dragSource(b,day.date,stopIndex,item);
+        dragTarget(b,day.date,stopIndex);
+      } else b.textContent = "D" + (index+1);
+      b.style.setProperty("--day-color",dayColor(index));
+      pins.push({b, point:[x,y], color:dayColor(index)});
+      b.title = label(selectedDay ? item.name : "Day "+(index+1)+" · "+(day.title || day.base || "路线")); b.setAttribute("aria-label",b.title);
+      b.addEventListener("click", () => { if (selectedDay) { state.selectedItem = item.id; render(); } else selectDay(day.date); });
+      plot.append(b);
+    });
+  });
+  const guides = document.createElementNS(ns,"g");
+  guides.setAttribute("stroke-dasharray","none");
+  guides.setAttribute("stroke-width","1.5");
+  lines.append(guides);
+  const hasWalking = routes.some(r=>r.parts.some(p=>p.walk));
+  root.append(plot,boardNode("small","schematic-note",hasWalking ? "彩色实线为步行路网，虚线仅表示顺序，细线指向图标原位。非实时导航。" : "虚线表示游览顺序，短实线指向错开图标的原位置。非导航路线。"));
+  if(box) {
+    const credit=boardNode("div","atlas-credit");
+    for(const [name,url] of [["OpenFreeMap","https://openfreemap.org/"],["© OpenMapTiles","https://openmaptiles.org/"],
+      ["© OpenStreetMap","https://www.openstreetmap.org/copyright"]]) {
+      const link=boardNode("a","",name);
+      link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+      credit.append(link);
+    }
+    plot.append(credit);
+  }
+  const positionPins = () => {
+    const width = plot.clientWidth, height = plot.clientHeight;
+    if (!width || !height) return;
+    const positions = spreadPins(pins.map(pin => pin.point), width, height, pins[0].b.offsetWidth);
+    guides.replaceChildren();
+    pins.forEach(({b, point:[x,y], color}, i) => {
+      const [left, top] = positions[i];
+      b.style.left = left + "px"; b.style.top = top + "px";
+      b.classList.toggle("label-left", left > width/2);
+      const u = left * 100 / width, v = top * 60 / height;
+      if (Math.abs(x-u) < .01 && Math.abs(y-v) < .01) return;
+      const guide = document.createElementNS(ns,"polyline");
+      guide.setAttribute("points", `${x},${y} ${u},${v}`);
+      guide.setAttribute("stroke",color);
+      guide.setAttribute("vector-effect","non-scaling-stroke");
+      guides.append(guide);
+    });
+  };
+  if (window.ResizeObserver) {
+    pinObserver = new ResizeObserver(positionPins);
+    pinObserver.observe(plot);
+  } else positionPins();
+}
+
 function renderMap(data) {
   if (!state.mapReady) return;
   state.markers.forEach((marker) => marker.remove()); state.markers = [];
@@ -335,6 +638,10 @@ function renderMap(data) {
     if (state.selectedDate && day.date !== state.selectedDate) return;
     const dayItems = items(day);
     const points = dayItems.filter(point);
+    for (const {walk,coordinates} of routeSegments(day)) {
+      lines.push({type:"Feature", properties:{color:dayColor(index),walk},geometry:{type:"LineString",coordinates}});
+      if (walk) coordinates.forEach(pair=>bounds.extend(pair));
+    }
     if (!state.selectedDate) {
       points.forEach((item) => bounds.extend([item.lon, item.lat]));
       const representative = points[0];
@@ -351,7 +658,6 @@ function renderMap(data) {
         element.addEventListener("click", () => selectDay(day.date));
         state.markers.push(new maplibregl.Marker({ element, anchor: "center" }).setLngLat([representative.lon, representative.lat]).addTo(state.map));
       }
-      if (points.length > 1) lines.push({ type: "Feature", properties: { color: dayColor(index) }, geometry: { type: "LineString", coordinates: points.map((item) => [item.lon, item.lat]) } });
       return;
     }
     const centerLon = points.length ? (Math.min(...points.map((item) => item.lon)) + Math.max(...points.map((item) => item.lon))) / 2 : 0;
@@ -361,16 +667,12 @@ function renderMap(data) {
       element.type = "button";
       element.className = `map-pin${state.selectedDate === day.date && state.selectedItem === item.id ? " selected" : ""}${item.lon > centerLon ? " label-left" : ""}`;
       element.style.setProperty("--day-color", dayColor(index));
-      const emblem = document.createElement("span"); emblem.className = "map-pin-emblem"; emblem.innerHTML = POI_ICONS[poiIconKey(item)];
-      const number = document.createElement("span"); number.className = "map-pin-number"; number.textContent = String(dayItems.indexOf(item) + 1).padStart(2, "0");
-      const name = document.createElement("span"); name.className = "map-pin-label"; name.textContent = label(item.name);
-      element.append(emblem, number, name);
+      appendPin(element, item, dayItems.indexOf(item));
       element.title = `${dateLabel(day.date)} · ${label(item.name)}`;
       element.setAttribute("aria-label", element.title);
       element.addEventListener("click", () => { state.selectedDate = day.date; state.selectedItem = item.id; render(); focusItem(item); });
       state.markers.push(new maplibregl.Marker({ element, anchor: "bottom", offset: [0, -7] }).setLngLat([item.lon, item.lat]).addTo(state.map));
     });
-    if (points.length > 1) lines.push({ type: "Feature", properties: { color: dayColor(index) }, geometry: { type: "LineString", coordinates: points.map((item) => [item.lon, item.lat]) } });
   });
   state.map.getSource("route-lines").setData({ type: "FeatureCollection", features: lines });
   if (!bounds.isEmpty()) {
@@ -414,20 +716,43 @@ function render() {
 function selectDay(date) {
   state.selectedDate = date; state.selectedItem = null;
   render();
+  if (studioEmbed) window.parent.postMessage({type:"atlas-date",date},studioOrigin);
 }
 
 function initMap() {
-  if (!window.maplibregl) { $("map-fallback").hidden = false; return; }
+  if (!window.maplibregl) return;
   try {
-    state.map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/liberty", center: [-9.2, 38.7], zoom: 10, attributionControl: true });
+    const first = (activeData()?.days || []).flatMap(items).find(point);
+    state.map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/liberty", center: first ? [first.lon,first.lat] : [0,0], zoom: first ? 10 : 1, attributionControl: true });
     state.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     state.map.on("load", () => {
       state.map.addSource("route-lines", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      state.map.addLayer({ id: "route-lines", type: "line", source: "route-lines", paint: { "line-color": ["get", "color"], "line-width": 4, "line-opacity": .85, "line-dasharray": [1, 1] } });
-      state.mapReady = true; renderMap(activeData());
+      for (const walk of [false,true]) {
+        const paint = {"line-color":["get","color"],"line-width":4,"line-opacity":.85};
+        if (!walk) paint["line-dasharray"] = [1,1];
+        state.map.addLayer({id:walk ? "walk-lines":"route-lines",type:"line",source:"route-lines",
+          filter:["==",["get","walk"],walk],paint});
+      }
+      state.mapReady = true; render();
     });
-    state.map.on("error", () => { if (!state.mapReady) $("map-fallback").hidden = false; });
-  } catch { $("map-fallback").hidden = false; }
+  } catch { toast("未能打开街道底图，仍可查看路线示意。"); }
+}
+
+function addStylesheet(href) {
+  const el=document.createElement("link"); el.rel="stylesheet"; el.href=href; document.head.append(el);
+}
+let streetMapLoading = false;
+function loadStreetMap() {
+  if (streetMapLoading) return;
+  streetMapLoading = true;
+  const trigger = $("load-street-map");
+  trigger.disabled = true; trigger.textContent = "正在加载街道底图…";
+  addStylesheet("https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.css");
+  const lib = document.createElement("script");
+  lib.crossOrigin="anonymous"; lib.integrity="sha256-VYO6tYxE3T+h6noUzJ2iAtqHOsDUWrcu2xQoIIYW/XI=";
+  lib.onload = () => { initMap(); trigger.hidden = true; };
+  lib.onerror = () => { streetMapLoading = false; trigger.disabled = false; trigger.textContent = "重试在线底图"; };
+  lib.src = "https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js"; document.head.append(lib);
 }
 
 function openDrawer() {
@@ -444,9 +769,10 @@ function closeDrawer() {
 function demoProposal(day) {
   if (isHistoricalDemo()) {
     const after = structuredClone(day);
-    after.items = items(day).filter((item) => item.id !== "rodin");
+    after.items = items(day).filter((item) => !["rodin", "rest-morning"].includes(item.id));
     after.items.unshift({ id: "rest-morning", name: "上午放慢节奏 · 咖啡与休息", start: "10:00", end: "10:45", rigidity: "optional", note: "示意调整；未指定地点，不绘制地图点" });
     after.title = "左岸艺术 · 轻松版";
+    after.pace = "medium";
     after.primary_outcome = "保留13:00奥赛，上午缩减一馆";
     after.first_cut = "特罗卡德罗看铁塔闪灯";
     if (after.guide) {
@@ -472,7 +798,7 @@ function diffRows(before, after) {
   oldItems.forEach((item) => {
     if (!newById.has(item.id)) rows.push({ type: "removed", text: `${item.start || "—"} · ${label(item.name)}` });
     else if (JSON.stringify(item) !== JSON.stringify(newById.get(item.id))) rows.push({ type: "removed", text: `${item.start || "—"} · ${label(item.name)}（原安排）` });
-    else if (item.rigidity === "hard") rows.push({ type: "kept", text: `${item.start || "—"} · ${label(item.name)}（固定预约保留）` });
+    else if (fixedLabel(item, state.data)) rows.push({ type: "kept", text: `${item.start || "—"} · ${label(item.name)}（固定安排保留）` });
   });
   newItems.forEach((item) => {
     if (!oldById.has(item.id) || JSON.stringify(item) !== JSON.stringify(oldById.get(item.id))) rows.push({ type: "added", text: `${item.start || "—"} · ${label(item.name)}` });
@@ -499,46 +825,77 @@ function showProposal(result, before, proposalId = null) {
   $("proposal-panel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function api(path, method = "GET", body = undefined) {
-  const bridge = state.bridge || state.candidate;
+async function api(path, method = "GET", body = undefined, { bridge = state.bridge || state.candidate, signal } = {}) {
   if (!bridge) throw new Error("缺少本机连接信息；请先启动 bridge/server.py 并使用它给出的链接。 ");
-  const response = await fetch(`http://127.0.0.1:${bridge.port}/api/${path}`, { method, headers: { "Content-Type": "application/json", "X-Trip-Token": bridge.token }, body: body ? JSON.stringify(body) : undefined, cache: "no-store", targetAddressSpace: "loopback" });
+  const response = await fetch(`http://127.0.0.1:${bridge.port}/api/${path}`, { method, signal, headers: { "Content-Type": "application/json", "X-Trip-Token": bridge.token }, body: body ? JSON.stringify(body) : undefined, cache: "no-store", targetAddressSpace: "loopback" });
   const value = await response.json();
   if (!response.ok) throw new Error(value.details?.length ? `${value.error}：${value.details.join("；")}` : value.error || `HTTP ${response.status}`);
   return value;
 }
 
+// A newer selection wins even if an older read is already parsing JSON.
+let sourceChange = null, syncRequest = null;
+function cancelSync() {
+  syncRequest?.abort();
+  syncRequest = null;
+}
+
+function beginSourceChange() {
+  cancelSync();
+  sourceChange?.abort();
+  sourceChange = new AbortController();
+  return sourceChange.signal;
+}
+
+function finishSourceChange(signal) {
+  if (signal.aborted) return;
+  sourceChange = null;
+  $("connect-confirm").disabled = false;
+}
+
+function setTrip(data, source) {
+  state.pack=null;
+  Object.assign(state, { data, source, selectedDate: null, selectedItem: null, proposal: null, syncError: null, externalUpdate: false });
+  $("proposal-panel").hidden = true;
+  $("change-request").value = "";
+  render();
+}
+
 async function connect() {
+  if (state.busy) return toast("请等待当前调整完成再切换旅程。");
   if (!state.candidate && !state.bridge) { toast("先运行本机桥接，再使用它打印的专属链接打开此页面。"); return; }
+  const signal = beginSourceChange(), bridge = state.candidate || state.bridge;
   $("connect-confirm").disabled = true;
   try {
-    const health = await api("health");
+    const health = await api("health", "GET", undefined, {bridge, signal});
+    if (signal.aborted) return;
     if (!health.provider_available && !health.codex_available) throw new Error(`本机未找到 ${health.provider_label || "所选代理 CLI"}，请先安装或配置 --cli-bin`);
-    const result = await api("trip");
+    const result = await api("trip", "GET", undefined, {bridge, signal});
+    if (signal.aborted) return;
     if (!result.trip?.trip || !Array.isArray(result.trip.days)) throw new Error("本机行程格式不完整");
     if (result.validation_errors?.length) throw new Error(`本机行程未通过校验：${result.validation_errors[0]}`);
-    state.bridge = state.candidate || state.bridge;
+    state.bridge = bridge;
     state.providerLabel = health.provider_label || "本机代理";
     state.canPropose = health.can_propose ?? Boolean(health.codex_available);
     state.tripPath = health.trip_path || null;
     state.version = result.version;
-    state.syncError = null;
-    state.externalUpdate = false;
-    state.data = result.trip; state.source = "bridge"; state.selectedDate = null; state.proposal = null;
-    $("connect-dialog").close(); render(); toast(state.canPropose ? `已连接 ${state.providerLabel}。修改前仍会要求你确认。` : "已连接本机行程。代理保存文件后，工作台会自动刷新。");
+    setTrip(result.trip, "bridge");
+    $("connect-dialog").close(); toast(state.canPropose ? `已连接 ${state.providerLabel}。修改前仍会要求你确认。` : "已连接本机行程。代理保存文件后，工作台会自动刷新。");
   } catch (error) {
+    if (signal.aborted) return;
     const hint = error instanceof TypeError ? "请检查桥接是否仍在运行，并在浏览器网站设置中允许此页面访问本机／回环网络后重试。" : error.message;
     toast(`连接失败：${hint}`);
   }
-  finally { $("connect-confirm").disabled = false; }
+  finally { finishSourceChange(signal); }
 }
 
 async function generate() {
-  if (state.busy) return;
+  if (state.busy || sourceChange) return;
   if (!state.selectedDate) { toast("请先选择要调整的某一天。"); return; }
   const request = $("change-request").value.trim();
   if (request.length < 3) { toast("请用至少 3 个字描述想调整的地方。"); return; }
-  state.busy = true; $("generate-button").disabled = true; $("proposal-loading").querySelector("strong").textContent = `${state.providerLabel || "代理"} 正在整理修改提案…`; $("proposal-loading").hidden = false; $("proposal-panel").hidden = true;
+  cancelSync();
+  state.busy = true; $("generate-button").disabled = true; $("proposal-loading").querySelector("strong").textContent = state.source === "demo" ? "正在预览示例调整…" : `${state.providerLabel || "代理"} 正在整理修改提案…`; $("proposal-loading").hidden = false; $("proposal-panel").hidden = true;
   try {
     const before = dayAt(state.data, state.selectedDate);
     if (state.source === "bridge" && state.canPropose) {
@@ -548,7 +905,7 @@ async function generate() {
       await new Promise((resolve) => setTimeout(resolve, 650));
       showProposal(demoProposal(before), before);
     } else {
-      throw new Error("当前没有连接本机代理。可使用下方 JSON 交接，或启动本机桥接；示例只提供 Day 2 模拟修改。");
+      throw new Error("这个示例只提供 Day 2 的模拟调整，请先选择第 2 天。");
     }
   } catch (error) { toast(error.message); }
   finally { state.busy = false; $("generate-button").disabled = false; $("proposal-loading").hidden = true; }
@@ -569,7 +926,7 @@ async function copyHandoff() {
 }
 
 async function applyProposal() {
-  if (!state.proposal || state.busy) return;
+  if (!state.proposal || state.busy || sourceChange) return;
   state.busy = true; $("apply-button").disabled = true;
   try {
     if (state.source === "bridge") {
@@ -595,9 +952,14 @@ function downloadTrip() {
 }
 
 async function syncTrip() {
-  if (state.source !== "bridge" || state.busy || state.proposal || document.visibilityState === "hidden") return;
+  if (state.source !== "bridge" || state.busy || state.proposal || sourceChange || syncRequest ||
+      document.visibilityState === "hidden" || (window.TripCut && document.querySelector(".trip-cut[open]"))) return;
+  const request = new AbortController(), bridge = state.bridge, version = state.version;
+  syncRequest = request;
+  const stale = () => request.signal.aborted || state.source !== "bridge" || state.bridge !== bridge || state.version !== version || state.busy || state.proposal;
   try {
-    const result = await api("trip");
+    const result = await api("trip", "GET", undefined, {bridge, signal: request.signal});
+    if (stale()) return;
     if (result.validation_errors?.length) throw new Error(`文件未通过校验：${result.validation_errors[0]}`);
     if (result.version !== state.version) {
       state.data = result.trip;
@@ -610,28 +972,77 @@ async function syncTrip() {
     }
     state.syncError = null;
   } catch (error) {
+    if (stale()) return;
     if (error.message !== state.syncError) toast(`暂未同步：${error.message}`);
     state.syncError = error.message;
-  }
+  } finally { if (syncRequest === request) syncRequest = null; }
+}
+
+function openCut(index) {
+  if (!window.TripCut || !state.data || state.busy || sourceChange || studioEmbed) return;
+  cancelSync();
+  const data=state.data;
+  const paris=state.source==="demo" && isHistoricalDemo();
+  const bridge=state.source==="bridge" && state.canPropose;
+  const old=state.proposal;
+  const current=data.days.findIndex(d=>d.date===(old?.date || state.selectedDate));
+  window.TripCut.open({
+    data, pack:state.pack, index:current>=0 ? current : data.days[index] ? index : paris ? 3 : 0,
+    mode:paris?"demo":bridge?"bridge":state.source==="example"?"example":"read",
+    option:old && {...old,day:old.after},
+    generate:bridge ? async (date,message)=>{
+      const result=await api("propose","POST",{date,request:message || "当天轻松一点，保护所有预约。"});
+      return {...result.proposal,date,id:result.proposal_id};
+    } : null,
+    exit:date=>selectDay(date),
+    adopt:(option,date,message)=>{
+      selectDay(date);
+      openDrawer();
+      if (option) showProposal(option,dayAt(data,date),option.id);
+      else { $("change-request").value=message || ""; $("change-request").focus(); }
+    }
+  });
 }
 
 function wireEvents() {
+  if (window.TripCut) $("cut-open").addEventListener("click",()=>openCut());
+  $("try-demo").addEventListener("click", () => {
+    if (state.source !== "demo" || !isHistoricalDemo() || !state.data.days[1]) return;
+    selectDay(state.data.days[1].date);
+    $("change-request").value = "把上午安排得轻松一点，保留 13:00 的奥赛博物馆。";
+    $("workspace").scrollIntoView({block: "start"});
+    openDrawer();
+    $("generate-button").focus();
+  });
+  $("plan-own").addEventListener("click", () => $("start-dialog").showModal());
   $("connect-button").addEventListener("click", () => $("connect-dialog").showModal());
-  $("status-action").addEventListener("click", () => state.proposal ? openDrawer() : $("connect-dialog").showModal());
+  $("status-action").addEventListener("click", () => {
+    if (state.proposal) openDrawer();
+    else if (state.externalUpdate) $("workspace").scrollIntoView({block:"start"});
+    else if ((state.source === "demo" || state.source === "example") && !state.candidate) $("start-dialog").showModal();
+    else $("connect-dialog").showModal();
+  });
   $("connect-confirm").addEventListener("click", connect);
   $("import-button").addEventListener("click", () => $("trip-file").click());
   $("trip-file").addEventListener("change", async (event) => {
     const file = event.target.files?.[0]; if (!file) return;
+    event.target.value = "";
+    if (state.busy) return toast("请等待当前调整完成再切换旅程。");
+    const signal = beginSourceChange();
     try {
       const data = JSON.parse(await file.text());
+      if (signal.aborted) return;
       if (!data.trip || !Array.isArray(data.days) || !data.days.length) throw new Error("文件缺少 trip 或 days");
-      state.data = data; state.source = "import"; state.bridge = null; state.candidate = null; state.providerLabel = null; state.canPropose = false; state.tripPath = null; state.version = null; state.syncError = null; state.externalUpdate = false; sessionStorage.removeItem("trip-bridge"); state.selectedDate = null; state.proposal = null;
-      render(); toast("已在浏览器中打开行程；没有上传到服务器。");
-    } catch (error) { toast(`导入失败：${error.message}`); }
-    event.target.value = "";
+      Object.assign(state, {bridge: null, candidate: null, providerLabel: null, canPropose: false, tripPath: null, version: null});
+      sessionStorage.removeItem("trip-bridge");
+      setTrip(data, "import");
+      toast("已在浏览器中打开行程；没有上传到服务器。");
+    } catch (error) { if (!signal.aborted) toast(`导入失败：${error.message}`); }
+    finally { finishSourceChange(signal); }
   });
   $("map-overview").addEventListener("click", () => selectDay(null));
   $("export-button").addEventListener("click", downloadTrip);
+  $("save-example").addEventListener("click",downloadTrip);
   $("assistant-fab").addEventListener("click", openDrawer);
   $("adjust-button").addEventListener("click", openDrawer);
   $("drawer-close").addEventListener("click", closeDrawer);
@@ -646,8 +1057,59 @@ function wireEvents() {
   $("apply-button").addEventListener("click", applyProposal);
 }
 
+async function exampleMedia(id) {
+  // The example registry, not imported JSON, selects a trusted local asset directory.
+  const base=new URL("./examples/"+id+"/",document.baseURI).href;
+  const read=name=>fetch(base+name).then(r=>r.ok?r.json():{}).catch(()=>({}));
+  const [maps,photos]=await Promise.all([read("maps.json"),read("photos.json")]);
+  for(const item of Object.values(photos)) item.url=base+encodeURIComponent(item.file);
+  return {base,maps,photos};
+}
+
 async function boot() {
+  const trigger=$("load-street-map"), consent=$("map-consent");
+  trigger.addEventListener("click", () => { consent.returnValue = "cancel"; consent.showModal(); });
+  consent.addEventListener("close", () => { if (consent.returnValue === "online") loadStreetMap(); });
+  $("day-cut").addEventListener("click",()=>{
+    if (studioEmbed) parent.postMessage({type:"atlas-cut",date:state.selectedDate},studioOrigin);
+    else openCut();
+  });
+  if (studioEmbed) {
+    // The local planner owns authentication, writes and conversation. This frame only renders.
+    document.body.classList.add("studio-embed");
+    document.querySelectorAll(".topbar,.masthead,.status-ribbon,.assistant-fab,.assistant-drawer,#export-button").forEach(el => { el.hidden = true; });
+    document.querySelector(".site-note").textContent = "本机旅行画布 · 在线街道底图由 OpenStreetMap contributors / OpenFreeMap 提供，仅在你选择时加载。";
+    $("map-overview").addEventListener("click", () => selectDay(null));
+    $("adjust-button").textContent = "用对话调整这一天 ↗";
+    $("adjust-button").addEventListener("click", () => parent.postMessage({type:"atlas-chat",date:state.selectedDate},studioOrigin));
+    trigger.hidden = false;
+    const shell = document.querySelector(".shell");
+    let previousHeight = 0;
+    const report = () => {
+      const height = Math.ceil(shell.getBoundingClientRect().height);
+      if (height && height !== previousHeight) { previousHeight = height; parent.postMessage({type:"atlas-height",height},studioOrigin); }
+    };
+    if (window.ResizeObserver) new ResizeObserver(report).observe(shell);
+    window.addEventListener("resize",report);
+    window.addEventListener("message", event => {
+      if (event.source !== parent || event.origin !== studioOrigin || event.data?.type !== "studio-trip") return;
+      const {trip,date} = event.data;
+      if (!trip?.trip || !Array.isArray(trip.days)) return;
+      state.data = trip; state.source = "studio"; state.selectedDate = dayAt(trip,date) ? date : null;
+      state.pack=event.data.pack || null;
+      state.walking = event.data.walking;
+      state.preview = !!event.data.preview;
+      $("adjust-button").hidden = state.preview;
+      document.querySelector(".map-scale-note").textContent = "实线为步行路网估算，虚线只表示顺序。请按实际入口导航。";
+      if (!streetMapLoading) trigger.hidden = !trip.days.some(day => items(day).some(point));
+      state.selectedItem = null; render();
+      report();
+    });
+    parent.postMessage({type:"atlas-ready"},studioOrigin);
+    return;
+  }
   wireEvents();
+  addStylesheet("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap");
   setInterval(syncTrip, 5000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncTrip(); });
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -662,15 +1124,31 @@ async function boot() {
     catch { sessionStorage.removeItem("trip-bridge"); }
   }
   try {
-    const demoFile = new URLSearchParams(location.search).get("demo") === "lisbon" ? "trip.example.json" : "paris.demo.json";
+    const query=new URLSearchParams(location.search);
+    const example=new Map([["kyoto","kyoto.example.json"]]).get(query.get("example"));
+    const demoFile = example || (query.get("demo") === "lisbon" ? "trip.example.json" : "paris.demo.json");
     const response = await fetch(`../assets/${demoFile}`, { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    state.data = await response.json();
-    render(); initMap();
-    if (state.candidate) setStatus("检测到本机工作台链接。点击「连接本机」并允许浏览器连接本机服务。", "连接本机");
+    const demo = await response.json();
+    const pack = example ? await exampleMedia(query.get("example")) : null;
+    if (state.source === "demo") {
+      if(example) {
+        state.source="example"; state.pack=pack;
+        $("switch-example").href="./";
+        $("switch-example").textContent="巴黎示例";
+      }
+      state.data = demo; render();
+      const cut = Number(new URLSearchParams(location.search).get("cut"));
+      if (Number.isInteger(cut) && cut>0 && cut<=demo.days.length) openCut(cut-1);
+    }
   } catch (error) {
+    if (state.source !== "demo") return;
     $("trip-title").textContent = "暂时无法打开示例";
     setStatus(`示例数据加载失败：${error.message}。可尝试导入自己的 trip.json。`);
+  } finally {
+    // A direct replay already has an offline basemap. Don't fetch another map behind it.
+    if (state.source!=="example" && (!window.TripCut || !document.querySelector(".trip-cut[open]"))) loadStreetMap();
+    else $("load-street-map").hidden = false;
   }
 }
 

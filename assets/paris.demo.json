@@ -38,7 +38,7 @@
     {"name": "塞纳河游船", "date": "2026-09-27", "action": "9/27 晚计划20:00到码头；复核班次、天气和登船口。", "url": "https://www.bateaux-mouches.fr/en/cruise/information"},
     {"name": "圣礼拜堂", "date": "2026-09-28", "action": "9/28 约14:15；有合适官方时段才去，没有就删。", "url": "https://tickets.monuments-nationaux.fr/en-GB/families?site=2035141861660400306"},
     {"name": "巴黎圣母院", "date": "2026-09-28", "action": "9/28 条件访问；以当时实际免费预约时段为准，没有则只看外观。", "url": "https://resa.notredamedeparis.fr/en/reservationindividuelle/tickets"},
-    {"name": "凡尔赛主宫", "date": "2026-09-29", "action": "9/29 12:00 是历史计划时段；另核对音乐花园票。", "url": "https://ticket.chateauversailles.fr/en"},
+    {"name": "凡尔赛主宫", "booking_id": "versailles-ticket", "date": "2026-09-29", "action": "9/29 12:00 是历史计划时段；另核对音乐花园票。", "url": "https://ticket.chateauversailles.fr/en"},
     {"name": "交通与临时管制", "when": "每日复核", "action": "9/25—26 巴黎管制与 9/29 RER C 均须在出行前复核。", "url": "https://www.iledefrance-mobilites.fr/en/"}
   ],
   "days": [
@@ -66,7 +66,7 @@
         {"id": "rodin", "name": "罗丹美术馆", "start": "10:00", "end": "10:55", "lat": 48.855865, "lon": 2.315985, "icon": "museum"},
         {"id": "invalides", "name": "荣军院穹顶与拿破仑墓", "start": "11:05", "end": "11:45", "lat": 48.855020, "lon": 2.312510, "icon": "invalides"},
         {"id": "takeaway-lunch", "name": "外带午餐与步行去奥赛", "start": "11:45", "end": "12:40", "meal": "lunch", "note": "12:40到场安检"},
-        {"id": "orsay", "name": "奥赛博物馆", "start": "13:00", "end": "16:00", "lat": 48.860000, "lon": 2.326600, "icon": "orsay", "anchor_id": "orsay-slot", "booking_id": "orsay-ticket", "rigidity": "hard"},
+        {"id": "orsay", "name": "奥赛博物馆", "start": "13:00", "end": "16:00", "arrival_buffer_minutes": 20, "lat": 48.860000, "lon": 2.326600, "icon": "orsay", "anchor_id": "orsay-slot", "booking_id": "orsay-ticket", "rigidity": "hard"},
         {"id": "hotel-rest", "name": "回酒店休息与晚餐", "start": "16:15", "end": "20:00", "note": "酒店未公开，不在地图画点"},
         {"id": "trocadero", "name": "特罗卡德罗看铁塔闪灯", "time_text": "21:00左右", "lat": 48.862000, "lon": 2.288730, "icon": "eiffel", "rigidity": "optional"}
       ],

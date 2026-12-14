@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>我的旅行手册 · 远行策划</title>
+  <link rel="stylesheet" href="/web/studio.css">
+  <link rel="stylesheet" href="/web/cut.css">
+  <link rel="stylesheet" href="/web/journey.css">
+  <script defer src="/web/geo-sheet.js"></script>
+  <script defer src="/web/poi-icons.js"></script>
+  <script defer src="/web/studio-evidence.js"></script>
+  <script defer src="/web/cut.js"></script>
+  <script defer src="/web/studio-planning.js"></script>
+  <script defer src="/web/studio-editor.js"></script>
+  <script defer src="/web/studio.js"></script>
+</head>
+<body>
+  <header class="top"><div class="brand"><span aria-hidden="true">✳</span> 远行策划</div><div class="top-status"><span class="edition">TRIP WORKBENCH <b>01</b></span><span id="connection" class="connection" role="status">连接本机工作台…</span></div></header>
+  <main>
+    <header class="mast" id="atlas-heading" tabindex="-1" aria-label="行程画布"><div><p class="kicker">YOUR JOURNEY / 你的旅程</p><h1 id="title">写下你的下一程</h1><p id="meta">从一个想法开始，慢慢定下每天的路线。</p></div>
+      <div class="mast-actions"><span id="revision" class="stamp">空白手册</span><button type="button" id="review-open" class="primary" hidden>审阅与保存草案</button><div class="tools" id="tools" hidden><button type="button" id="versions-open">历史版本</button><button type="button" id="export">下载攻略包 ↓</button><button type="button" id="publish">发布到飞书 ↗</button></div></div>
+    </header>
+    <div id="notice" role="status" hidden></div>
+    <div id="work-progress" role="status" hidden></div>
+    <div id="error" role="alert" hidden><span id="error-text"></span> <button type="button" id="retry">重新读取工作台</button></div>
+    <section id="map-section" hidden aria-labelledby="map-section-title">
+      <div class="canvas-ribbon"><span class="ribbon-symbol" aria-hidden="true">◎</span><h2 id="map-section-title" tabindex="-1">路线地图与每日执行</h2><span class="map-note" id="map-note">选一天，地图、时间轴与看板同步切换。虚线仅表示顺序。</span><button id="close-map" type="button" hidden>收起地图</button><button id="cut-open" type="button" class="primary" hidden>行程剪辑台</button></div>
+      <section id="planning-tools" aria-label="路线决策" hidden>
+        <details id="compare-panel" name="plan-check">
+          <summary><strong>比较方案</strong><span id="compare-scope"></span></summary>
+          <div class="compare-body">
+            <form id="compare-form">
+              <select id="compare-style" aria-label="备选节奏"><option value="relaxed">轻松漫游</option><option value="compact">充实探索</option></select>
+              <input id="compare-note" aria-label="比较要求" maxlength="4000" placeholder="选填，例如：午餐留足一小时，奥赛不动">
+              <button class="primary" type="submit" id="compare-go">生成一版备选</button>
+            </form>
+            <p id="compare-help">基于当前行程，每次使用一次本机 Codex。选一天可只改当天；备选只在本次比较中保留。</p>
+            <div id="compare-options" role="group" aria-label="选择方案预览"></div>
+            <div id="compare-decision"></div>
+          </div>
+        </details>
+        <details id="route-panel" name="plan-check">
+          <summary><strong>路程核对</strong><span id="route-count">按天查看</span></summary>
+          <div class="route-body">
+            <div class="route-bar">
+              <select id="route-date" aria-label="核对哪一天"></select>
+              <button id="route-go" type="button">查步行路网 ↗</button>
+              <span id="route-description"></span>
+            </div>
+            <ol id="route-legs"></ol>
+          </div>
+        </details>
+        <details id="evidence-panel" name="plan-check"></details>
+      </section>
+      <div id="option-banner" role="status" hidden><strong id="option-label"></strong><button type="button" id="option-open">查看差异与采用</button><button type="button" id="option-back">回到原方案</button></div>
+      <p id="route-credit" hidden>步行估算：<a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">地图纠错</a> · 实线为路网参考，虚线只表示顺序。</p>
+      <iframe id="map" title="行程地图与执行看板" referrerpolicy="no-referrer" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+    </section>
+    <div class="spread">
+      <section id="planning-base" aria-label="旅行规划画布">
+        <div id="empty" class="empty">
+          <div class="blank-sheet">
+            <p class="kicker">THE ROUTE / 行程预览</p>
+            <h2 id="preview-title">一座城，慢慢逛</h2>
+            <div class="blank-atlas">
+              <div class="sample-route" aria-hidden="true">
+                <svg class="sample-line" viewBox="0 0 420 165" preserveAspectRatio="none"><path d="M42 117C80 36 120 30 158 56S240 185 282 104S340 62 378 31"/></svg>
+                <span data-icon="museum">逛展</span><span data-icon="garden">散步</span><span data-icon="food">午餐</span><span data-icon="landmark">老城</span>
+              </div>
+              <p id="preview-caption">示意路线 · 填好右侧条件，看看这趟旅行的轮廓。</p>
+              <ol id="preview-days" hidden></ol>
+            </div>
+            <div class="blank-legend"><span>01　出行条件</span><i aria-hidden="true"></i><span>02　逐日路线</span><i aria-hidden="true"></i><span>03　执行看板</span></div>
+          </div>
+          <form id="intake-form" class="intake-sheet" aria-labelledby="intake-title">
+            <p class="kicker">TRIP BRIEF / 出行条件</p><h2 id="intake-title">下一程，去哪儿？</h2><p class="intake-lede">还没定日期？也可以先按天排路线。</p>
+            <div class="intake-grid">
+              <label class="full" for="intake-destination">目的地或候选地区 <small>必填</small><input id="intake-destination" type="text" maxlength="160" placeholder="比如：京都，或关西一带" required></label>
+              <label class="full" for="intake-date">第一天日期<input id="intake-date" type="date"></label>
+              <label for="intake-days">旅行天数 <small>必填</small><input id="intake-days" type="number" min="1" max="365" placeholder="几天" required></label>
+              <label for="intake-travelers">同行人数 <small>必填</small><input id="intake-travelers" type="number" min="1" max="999" placeholder="几人" required></label>
+              <label class="undated-check full" for="intake-undated"><input id="intake-undated" type="checkbox">日期未定，先按天规划</label>
+            </div>
+            <details id="preferences"><summary>预算、兴趣和已订安排 <small>选填</small></summary>
+              <div class="intake-grid">
+              <label for="intake-budget">预算 <small>选填</small><input id="intake-budget" type="text" maxlength="180" placeholder="每人总额或每晚预算"></label>
+              <label class="full" for="intake-interests">兴趣与节奏 <small>选填</small><input id="intake-interests" type="text" maxlength="500" placeholder="比如：建筑、书店；每天只看一个大馆"></label>
+              <label class="full" for="intake-anchors">不能移动的安排 <small>选填</small><input id="intake-anchors" type="text" maxlength="500" placeholder="已订的入场时间、航班等，无需提供订单号"></label>
+              </div>
+            </details>
+            <p id="intake-error" role="alert" hidden></p>
+            <div class="intake-actions"><button id="intake-discuss" type="submit" name="intent" value="discuss">先讨论</button><button id="intake-generate" type="submit" name="intent" value="generate" class="primary">生成逐日画布 →</button></div>
+            <div class="intake-links"><button type="button" id="start" class="link-button">直接聊聊</button>
+              <button type="button" id="import-plan" class="link-button">导入已有行程</button>
+              <button type="button" id="sample-plan" class="link-button" hidden>试改京都五日游 →</button>
+              <input type="file" id="import-json" accept="application/json,.json" hidden>
+            </div>
+          </form>
+        </div>
+        <section id="relative-canvas" aria-labelledby="relative-title" hidden>
+          <details class="outline-sheet" id="relative-details"><summary>展开逐日文字手记 <span>按 Day 查看与调整</span></summary><div class="relative-intro"><p class="kicker">THE ROUTE / 逐日路线</p>
+            <h3 id="relative-title">逐日路线预览</h3>
+            <p>日期未定也可以先看路线。点一天展开安排，或继续聊全程。</p>
+          </div>
+          <div id="relative-days" class="relative-days" role="group" aria-label="按天查看路线"></div>
+          <section id="relative-detail" class="relative-detail" aria-labelledby="relative-detail-title" hidden>
+            <button id="relative-back" type="button" class="link-button">← 全程总览</button>
+            <p id="relative-detail-day" class="kicker"></p><h4 id="relative-detail-title" tabindex="-1"></h4>
+            <ul id="relative-items"></ul>
+            <button id="relative-discuss" data-outline-action type="button">用对话调整这一天</button>
+          </section>
+          </details>
+          <form id="relative-date-form" class="relative-date-form">
+            <p class="kicker">FIELD GUIDE / 下一步</p>
+            <label for="relative-date">日期定了？把路线排进日历</label>
+            <p id="relative-date-help">填写真实的第一天。将按这些安排生成带日期的草案，预约和开放时间仍需核实。</p>
+            <div><input id="relative-date" data-outline-action type="date" aria-label="抵达日期" aria-describedby="relative-date-help" required>
+              <button data-outline-action type="submit">按此日期生成草案 →</button></div>
+          </form>
+        </section>
+      </section>
+      <section id="edit-pane" class="atlas" aria-labelledby="editor-heading" hidden>
+        <div class="panel-head"><div><p class="kicker">EDIT ROUTE / 调整</p><h2 id="editor-heading" tabindex="-1">逐项编辑</h2></div><button type="button" id="close-editor" aria-label="收起逐项编辑">收起</button></div>
+        <div id="itinerary" hidden>
+          <div class="atlas-bar"><label for="scope">当前视角</label><select id="scope"><option value="">全程</option></select><button type="button" id="show-map">查看地图与执行看板 ↓</button></div>
+          <div id="day-list" class="day-list"></div>
+        </div>
+      </section>
+      <section id="chat-pane" class="chat" aria-labelledby="chat-heading" hidden>
+        <div class="panel-head"><div><p class="kicker">PLANNING NOTES / CODEX</p><h2 id="chat-heading">规划对话</h2></div><button type="button" id="close-chat" aria-label="收起规划对话">收起</button></div>
+        <div id="history" class="history" role="log" aria-label="规划对话记录"></div>
+        <form id="chat-form"><label for="message">告诉旅行策划师 <small id="scope-label">全程</small></label>
+          <div id="starter-prompts" class="starter-prompts" hidden>
+            <p class="starter-heading">哪一种更像你？ <small>选一句改写，再决定先聊聊还是生成画布</small></p>
+            <div class="starter-options" role="group" aria-label="旅行开场示例">
+              <button type="button" data-starter="decided">目的地定了</button>
+              <button type="button" data-starter="open">还在选地方</button>
+              <button type="button" data-starter="booked">已有固定预约</button>
+            </div>
+            <details><summary>自己写，可以说哪些事？</summary>
+              <p>先说<strong>想去哪儿、什么时候或有几天</strong>。再挑最在意的补充：和谁去、预算、喜欢什么、每天能走多久、不去哪里，以及不能挪动的预约。也可以点名想要的结果，比如逐日路线、订票清单或雨天备选。不必一次说全。</p>
+            </details>
+            <p id="starter-note" role="status" hidden></p>
+          </div>
+          <textarea id="message" rows="3" maxlength="4000" required placeholder="写下旅行需求，或继续追问：想比较什么、保留什么、调整哪一天？"></textarea>
+          <div class="composer-foot">
+            <div class="composer-actions"><button id="send" type="submit" disabled>发送 ↑</button><button id="generate-canvas" type="button" class="primary" aria-describedby="canvas-hint" disabled>生成行程画布</button></div>
+            <small id="canvas-hint">先聊聊，或直接填写需求生成逐日草案。</small>
+            <small id="hint">行程将发送给你授权的 Codex；变更须先确认。</small>
+          </div>
+        </form>
+      </section>
+    </div>
+    <dialog id="route-consent" aria-labelledby="route-consent-title"><form method="dialog">
+      <p class="kicker">WALKING ROUTES / 步行核对</p><h2 id="route-consent-title">查询这一天的步行路网？</h2>
+      <p id="route-consent-scope"></p>
+      <p>符合条件的路段会将起终点坐标发送给 <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">FOSSGIS 路线服务</a>，请求会被记入对方日志。坐标可能透露住宿等私人地点，不发送名称、日期或对话。</p>
+      <p>未指定方式按步行试算，不核算公共交通。步行时间不含排队和临时管制，最多查当天前 12 段中的 3 组。</p>
+      <div class="actions"><button value="cancel" autofocus>只做本机检查</button><button value="online" class="primary">仅本次发送坐标</button></div>
+    </form></dialog>
+    <dialog id="review-dialog" aria-labelledby="review-heading">
+      <div class="panel-head"><div><p class="kicker">REVIEW / 尚未保存</p><h2 id="review-heading" tabindex="-1">核对这份草案</h2></div><button type="button" id="review-close">继续调整</button></div>
+      <section id="review" class="review" hidden>
+        <p id="proposal-summary"></p>
+        <div id="changes"></div>
+      </section>
+      <div class="actions"><button id="discard" type="button">放弃草案</button><button id="apply" class="primary" type="button">确认并保存</button></div>
+    </dialog>
+    <nav class="studio-dock" aria-label="规划工具"><button type="button" id="review-dock" hidden>核对草案</button><button type="button" id="toggle-editor" aria-controls="edit-pane" aria-expanded="false" hidden>逐项编辑</button><button type="button" id="toggle-chat" class="primary" aria-controls="chat-pane" aria-expanded="false">✳　规划对话</button></nav>
+    <dialog id="edit-dialog" aria-labelledby="edit-title" aria-describedby="edit-context edit-help"><form id="edit-form">
+      <p class="kicker">FIELD NOTES / 站点编辑</p><h2 id="edit-title">编辑这项安排</h2><p id="edit-context"></p>
+      <div class="edit-modes" role="group" aria-label="如何修改这项安排">
+        <button type="button" data-mode="edit" aria-pressed="true">详情</button>
+        <button type="button" data-mode="move">移动</button>
+        <button type="button" data-mode="replace">替换</button>
+        <button type="button" data-mode="delete">移除</button>
+      </div>
+      <fieldset id="edit-fields">
+      <label for="edit-name">活动名称</label><input id="edit-name" type="text" maxlength="200" required autofocus>
+      <div class="edit-times"><div><label for="edit-start">开始时间</label><input id="edit-start" type="time"></div><div><label for="edit-end">结束时间</label><input id="edit-end" type="time"></div></div>
+      <label for="edit-note">给当天的备注 <small>选填</small></label><textarea id="edit-note" rows="2" maxlength="1000" placeholder="比如：从东侧入口进，提前 15 分钟到。"></textarea>
+      </fieldset>
+      <fieldset id="move-fields" hidden disabled>
+        <label for="move-date">移到哪一天</label><select id="move-date"></select>
+        <label for="move-place">插入位置</label><select id="move-place"></select>
+        <label for="move-time">开始时间 <small>不填则按前后站自动安排</small></label><input type="time" id="move-time">
+      </fieldset>
+      <fieldset id="replace-fields" hidden disabled>
+        <label for="replace-name">新地点</label><input type="text" maxlength="200" id="replace-name" placeholder="填写地点全名" required>
+      </fieldset>
+      <p id="edit-help"></p><p id="edit-status" role="status"></p><div class="actions"><button type="button" id="edit-cancel">取消</button><button id="edit-propose" class="primary canvas-edit-control" type="submit">预览修改</button></div>
+    </form></dialog>
+    <dialog id="versions-dialog" aria-labelledby="versions-title">
+      <div class="panel-head"><div><p class="kicker">HISTORY / 已保存的行程</p><h2 id="versions-title">历史版本</h2></div><button type="button" id="versions-close">关闭</button></div>
+      <p>选择一个版本查看与当前行程的差异。确认保存后才会恢复，规划对话不变。</p>
+      <div id="version-list"></div>
+      <p role="status" id="versions-status"></p>
+    </dialog>
+    <dialog id="publish-dialog"><form method="dialog"><p class="kicker">PUBLISH</p><h2>发布已保存的攻略？</h2><p>这会把已确认的旅程内容发送到当前授权的飞书账户，并创建一份文档。请先确认内容适合上传。</p><div class="actions"><button type="submit" value="cancel" autofocus>取消</button><button class="primary" type="submit" value="publish">确认发布</button></div></form></dialog>
+    <footer class="studio-foot"><span>本机工作台 · 关闭标签页不会删除旅程</span><button type="button" id="stop" disabled>停止本机服务</button></footer>
+    <dialog id="stop-dialog"><form method="dialog"><p class="kicker">LOCAL STUDIO</p><h2>结束这次工作？</h2><p>已保存的行程、草案和对话都保留在这台电脑。尚未发送的文字不会保存。下次打开同一旅程即可继续。</p><div class="actions"><button type="submit" value="cancel" autofocus>继续规划</button><button class="primary" type="submit" value="stop">停止服务</button></div></form></dialog>
+  </main>
+</body>
+</html>
