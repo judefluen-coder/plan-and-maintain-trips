@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # Keep the browser job on an OS supported by the pinned Playwright release.
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         python-version: ['3.11', '3.13']
